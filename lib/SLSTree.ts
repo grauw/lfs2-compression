@@ -1,26 +1,26 @@
-import { SuffixTree, Node, Interval } from "./SuffixTree.ts";
+import { SuffixTree, Node, Interval, Point } from "./SuffixTree.ts";
 
 export const dead = Symbol("•");
 
-export class SLSNode extends Node {
-	minimum;
-	maximum;
-	cardinality;
+export class SLSNode<S> extends Node<S> {
+	public minimum: number;
+	public maximum: number;
+	public cardinality: number;
 
-	constructor(start, length) {
+	public constructor(start: number, length: number) {
 		super(start, length);
 		this.minimum = this.leaf ? this.start : Infinity;
 		this.maximum = this.leaf ? this.start : -Infinity;
 		this.cardinality = this.leaf ? 1 : -1;
 	}
 
-	isRepeatingFactor() {
+	public isRepeatingFactor() {
 		if (this.leaf) {
 			throw new Error("Already an arithmetic progression.");
 		}
 		let minimum = Infinity;
 		let maximum = -Infinity;
-		for (const edge of this.edges.values()) {
+		for (const edge of this.edges!.values() as MapIterator<SLSNode<S>>) {
 			if (!edge.leaf) {
 				throw new Error("Child is not a progression.");
 			}
@@ -30,14 +30,14 @@ export class SLSNode extends Node {
 		return maximum - minimum >= this.length;
 	}
 
-	makeArithmeticProgression() {
+	public makeArithmeticProgression() {
 		if (this.leaf) {
 			throw new Error("Already an arithmetic progression.");
 		}
 		this.minimum = Infinity;
 		this.maximum = -Infinity;
 		this.cardinality = 0;
-		for (const edge of this.edges.values()) {
+		for (const edge of this.edges!.values() as MapIterator<SLSNode<S>>) {
 			if (!edge.leaf) {
 				throw new Error("Child is not a progression.");
 			}
@@ -55,11 +55,11 @@ export class SLSNode extends Node {
 		this.checkArithmeticProgression();
 	}
 
-	isInRange(position) {
+	public isInRange(position: number) {
 		return position >= this.minimum && position <= this.maximum;
 	}
 
-	findFirstOccurrence(position) {
+	public findFirstOccurrence(position: number) {
 		if (!this.leaf) {
 			throw new Error("Not an arithmetic progression.");
 		}
@@ -74,7 +74,7 @@ export class SLSNode extends Node {
 		}
 	}
 
-	maintainArithmeticProgression(pos, length) {
+	public maintainArithmeticProgression(pos: number, length: number) {
 		if (!this.leaf) {
 			throw new Error("Not an arithmetic progression.");
 		}
@@ -113,7 +113,7 @@ export class SLSNode extends Node {
 		this.checkArithmeticProgression();
 	}
 
-	checkArithmeticProgression() {
+	protected checkArithmeticProgression() {
 		if (!this.leaf) {
 			throw new Error("Not an arithmetic progression.");
 		}
@@ -131,7 +131,7 @@ export class SLSNode extends Node {
 		}
 	}
 
-	checkReferenceNode(length) {
+	public checkReferenceNode(length: number) {
 		if (!this.leaf) {
 			throw new Error("Not an arithmetic progression.");
 		}
@@ -144,54 +144,54 @@ export class SLSNode extends Node {
 	}
 }
 
-export class SLSTree extends SuffixTree {
-	rules;
-	internalNodeBins;
-	alive;
+export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
+	protected readonly rules: Map<N, Interval>;
+	protected readonly internalNodeBins: SLSNode<T | N>[][];
+	protected readonly alive: boolean[];
 
-	constructor() {
+	public constructor() {
 		super();
-		this.rules = new Map();
+		this.rules = new Map<N, Interval>();
 		this.internalNodeBins = [];
 		this.alive = [];
 	}
 
-	isAlive(start) {
+	protected isAlive(start: number) {
 		return start >= 0 && start < this.alive.length && this.alive[start];
 	}
 
-	isDead(start) {
+	protected isDead(start: number) {
 		return !this.isAlive(start);
 	}
 
-	markDead(start) {
+	protected markDead(start: number) {
 		if (this.isDead(start)) {
 			throw new Error("Suffix is already dead.");
 		}
 		this.alive[start] = false;
 	}
 
-	extendLeafs(symbol) {
+	protected override extendLeafs(symbol: T | N) {
 		this.internalNodeBins.push([]);
 		this.alive.push(true);
 		super.extendLeafs(symbol);
 	}
 
-	createRoot() {
-		return new SLSNode(0, 0);
+	protected override createRoot() {
+		return new SLSNode<T | N>(0, 0);
 	}
 
-	createInternalNode(start, length) {
-		const node = new SLSNode(start, length);
+	protected override createInternalNode(start: number, length: number) {
+		const node = new SLSNode<T | N>(start, length);
 		this.internalNodeBins[node.length].push(node);
 		return node;
 	}
 
-	createLeaf(start) {
-		return new SLSNode(start, Infinity)
+	protected override createLeaf(start: number) {
+		return new SLSNode<T | N>(start, Infinity);
 	}
 
-	splitEdgeSLS(point) {
+	private splitEdgeSLS(point: Point<T | N>) {
 		if (!point.implicit)
 			throw new Error("Point not implicit.");
 		const edge = this.getEdge(point);
@@ -203,10 +203,10 @@ export class SLSTree extends SuffixTree {
 		return newNode;
 	}
 
-	addRule(nonTerminal, expansion) {
+	public addRule(nonTerminal: N, expansion: readonly (T | N)[]) {
 		const start = this.length;
 		this.add(expansion);
-		this.add([Symbol()]);
+		this.add([Symbol() as N]);
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -214,28 +214,28 @@ export class SLSTree extends SuffixTree {
 		return nonTerminal;
 	}
 
-	addRules(rules) {
+	public addRules(rules: Iterable<[N, readonly (T | N)[]]>) {
 		for (const [nonTerminal, expansion] of rules) {
 			this.addRule(nonTerminal, expansion);
 		}
 	}
 
-	getRule(nonTerminal) {
+	public getRule(nonTerminal: N) {
 		if (!this.rules.has(nonTerminal)) {
 			throw new Error("Rule does not exist.");
 		}
-		return this.getPath(this.rules.get(nonTerminal)).filter(symbol => symbol != dead);
+		return this.getPath(this.rules.get(nonTerminal)!).filter(symbol => symbol != dead);
 	}
 
-	getRules() {
-		const rules = new Map();
+	public getRules() {
+		const rules = new Map<N, (T | N)[]>();
 		for (const [nonTerminal, interval] of this.rules) {
 			rules.set(nonTerminal, this.getPath(interval).filter(symbol => symbol != dead));
 		}
 		return rules;
 	}
 
-	addSubstitution(nonTerminal, expansion) {
+	protected addSubstitution(nonTerminal: N, expansion: readonly (T | N)[]) {
 		const start = this.length;
 		for (const symbol of expansion) {
 			this.extendLeafs(symbol);
@@ -245,7 +245,7 @@ export class SLSTree extends SuffixTree {
 		if (this.active.implicit) {
 			throw new Error("Active point is not explicit.");
 		}
-		this.addSymbol(this.active, Symbol());
+		this.addSymbol(this.active, Symbol() as N);
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -253,7 +253,7 @@ export class SLSTree extends SuffixTree {
 		return nonTerminal;
 	}
 
-	compress(minimumLength = 2, createNonTerminal = Symbol) {
+	public compress(minimumLength = 2, createNonTerminal: (count: number) => N = Symbol as unknown as (count: number) => N) {
 		if (!Number.isInteger(minimumLength) || minimumLength < 1) {
 			throw new Error("Minimum length not a positive integer.");
 		}
@@ -266,9 +266,9 @@ export class SLSTree extends SuffixTree {
 					if (this.root.hasEdge(nonTerminal)) {
 						throw new Error("New non-terminal is not unique.");
 					}
-					let path;
+					let path: readonly (T | N)[];
 					let occurrenceCount = 0;
-					for (const edge of node.edges.values()) {
+					for (const edge of node.edges!.values() as MapIterator<SLSNode<T | N>>) {
 						edge.checkReferenceNode(length);
 						for (let i = 0; i < 2; i++) {
 							if (edge.cardinality > 0) {
@@ -288,7 +288,7 @@ export class SLSTree extends SuffixTree {
 						throw new Error("Less than 2 occurrences.");
 					}
 	
-					this.addSubstitution(nonTerminal, path);
+					this.addSubstitution(nonTerminal, path!);
 				}
 			}
 			for (const node of bin) {
@@ -297,11 +297,11 @@ export class SLSTree extends SuffixTree {
 		}
 	}
 
-	substituteOccurrence(occurrence, length, nonTerminal) {
+	protected substituteOccurrence(occurrence: number, length: number, nonTerminal: N) {
 		let start = occurrence - length;
 		while (this.isDead(start)) {  // skip past dead area
 			if (start > occurrence) {
-				throw new Error("Occurrence is dead.")
+				throw new Error("Occurrence is dead.");
 			}
 			start++;
 		}
@@ -311,7 +311,7 @@ export class SLSTree extends SuffixTree {
 		const referencePoint = this.createRootPoint(start, length);
 		for (let pos = start; pos < end; pos++) {
 			if (this.hasEdge(referencePoint)) {
-				const referenceNode = this.getEdge(referencePoint);
+				const referenceNode = this.getEdge(referencePoint) as SLSNode<T | N>;
 				referenceNode.checkReferenceNode(length);
 				referenceNode.maintainArithmeticProgression(pos, end - pos);
 				referenceNode.checkReferenceNode(length);
@@ -331,7 +331,7 @@ export class SLSTree extends SuffixTree {
 		}
 
 		// insert positions start .. occurrence
-		let lastInternalNode = null;
+		let lastInternalNode: SLSNode<T | N> | null = null;
 		const insertPoint = this.createRootPoint(start, occurrence - start);
 		for (let pos = start; pos < occurrence; pos++) {
 			if (insertPoint.explicit) {
@@ -358,7 +358,7 @@ export class SLSTree extends SuffixTree {
 		// substitute symbols occurrence .. end
 		for (let pos = occurrence; pos < end; pos++) {
 			this.markDead(pos);
-			this.symbols[pos] = pos == occurrence ? nonTerminal : dead;
+			this.symbols[pos] = pos == occurrence ? nonTerminal : dead as N;
 		}
 	}
 }
