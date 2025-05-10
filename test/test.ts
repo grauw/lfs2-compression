@@ -1,4 +1,4 @@
-import testSuffixTree from "./testSuffixTree.js";
+import testSuffixTree from "./testSuffixTree.ts";
 import testGrammar from "./testGrammar.js";
 import testLFS2 from "./testLFS2.js";
 

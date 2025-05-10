@@ -1,9 +1,9 @@
-import { SuffixTree } from "../lib/SuffixTree.js";
+import { SuffixTree } from "../lib/SuffixTree.ts";
 import { Test, TestSuite, assert, assertEquals, assertArrayEquals } from "./TestSuite.ts";
 
 export default new TestSuite([
 	new Test("Empty sequence", () => {
-		const tree = makeSuffixTree("", {});
+		const tree = makeSuffixTree("");
 		assertSuffixTree(tree, {});
 	}),
 	new Test("Single symbol", () => {
@@ -79,7 +79,7 @@ export default new TestSuite([
 		});
 	}),
 	new Test("Adding suffix to existing tree", () => {
-		const tree = makeSuffixTree();
+		const tree = makeSuffixTree("");
 		tree.add("abc".split(""));
 		tree.add("def".split(""));
 		tree.add("abc".split(""));
@@ -93,7 +93,7 @@ export default new TestSuite([
 		});
 	}),
 	new Test("Generalized suffix tree", () => {
-		const tree = makeSuffixTree();
+		const tree = makeSuffixTree("");
 		tree.add("abc_".split(""));
 		tree.add("defX".split(""));
 		tree.add("abc$".split(""));
@@ -129,34 +129,36 @@ export default new TestSuite([
 	}),
 ]);
 
-function makeSuffixTree(string = []) {
-	const tree = new SuffixTree();
-	tree.add(typeof string == "string" ? string.split("") : string);
+function makeSuffixTree<T>(string: Iterable<T> = []) {
+	const tree = new SuffixTree<T>();
+	tree.add(string);
 	assertSuffixLink(tree);
 	return tree;
 }
 
-function assertSuffixTree(tree, expected, node = tree.root) {
-	const expectedMap = new Map(expected instanceof Array ? expected : Object.entries(expected));
+type ExpectedNode = [ArrayLike<unknown>, ExpectedNode][] | {[P in string]: ExpectedNode};
+
+function assertSuffixTree(tree: SuffixTree<unknown>, expected: ExpectedNode, node = tree.root) {
+	const expectedNode = expected instanceof Array ? expected : Object.entries(expected);
 	const path = tree.getPath(node);
 	if (node.leaf) {
-		assertEquals(0, expectedMap.size);
+		assertEquals(0, expectedNode.length);
 	} else {
-		assertEquals(node.edges.size, expectedMap.size);
-		for (const key of expectedMap.keys()) {
-			assert(node.edges.has(key[0]));
-			const edge = node.edges.get(key[0]);
+		assertEquals(node.edges!.size, expectedNode.length);
+		for (const [key, expectedEdge] of expectedNode) {
+			assert(node.edges!.has(key[0]));
+			const edge = node.edges!.get(key[0])!;
 			assertArrayEquals(tree.slice(edge.start, node.length), path);
 			assertEquals(Math.min(edge.length, tree.length - edge.start), node.length + key.length);
 			for (let i = 0; i < key.length; i++) {
 				assertEquals(tree.at(edge.start + node.length + i), key[i]);
 			}
-			assertSuffixTree(tree, expectedMap.get(key), edge);
+			assertSuffixTree(tree, expectedEdge, edge);
 		}
 	}
 }
 
-function assertSuffixLink(tree, node = tree.root) {
+function assertSuffixLink<T>(tree: SuffixTree<T>, node = tree.root) {
 	const path = tree.getPath(node);
 	if (node.root || node.leaf) {
 		assertEquals(node.suffixLink, null);
@@ -169,8 +171,8 @@ function assertSuffixLink(tree, node = tree.root) {
 		assert(false);
 	}
 	if (!node.leaf) {
-		for (const key of node.edges.keys()) {
-			assertSuffixLink(tree, node.edges.get(key));
+		for (const key of node.edges!.keys()) {
+			assertSuffixLink(tree, node.edges!.get(key));
 		}
 	}
 }
