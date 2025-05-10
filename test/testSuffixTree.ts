@@ -165,7 +165,7 @@ function assertSuffixLink<T>(tree: SuffixTree<T>, node = tree.root) {
 		assert.equal(node.suffixLink, null);
 	} else if (node.internal) {
 		const point = tree.createRootPoint();
-		assert(tree.search(point, path.slice(1)));
+		assert(point.search(path.slice(1)));
 		assert.equal(point.length, point.node.length);
 		assert.equal(node.suffixLink, point.node);
 	} else {

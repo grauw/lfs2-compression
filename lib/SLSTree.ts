@@ -194,12 +194,12 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 	private splitEdgeSLS(point: Point<T | N>) {
 		if (!point.implicit)
 			throw new Error("Point not implicit.");
-		const edge = this.getEdge(point);
+		const edge = point.getEdge();
 		if (edge.length <= point.length)
 			throw new Error("Lesser length expected.");
 		const newNode = this.createInternalNode(edge.start, point.length);
-		newNode.setEdge(this.at(point.start + point.length), edge);  // using point.start rather than edge.start
-		point.node.replaceEdge(this.at(point.start + point.node.length), newNode);
+		newNode.setEdge(point.at(point.start + point.length), edge);  // using point.start rather than edge.start
+		point.node.replaceEdge(point.at(point.start + point.node.length), newNode);
 		return newNode;
 	}
 
@@ -241,7 +241,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 			this.extendLeafs(symbol);
 		}
 		this.active.length = expansion.length;
-		this.canonize(this.active);
+		this.active.canonize();
 		if (this.active.implicit) {
 			throw new Error("Active point is not explicit.");
 		}
@@ -310,13 +310,13 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		// delete positions start .. end
 		const referencePoint = this.createRootPoint(start, length);
 		for (let pos = start; pos < end; pos++) {
-			if (this.hasEdge(referencePoint)) {
-				const referenceNode = this.getEdge(referencePoint) as SLSNode<T | N>;
+			if (referencePoint.hasEdge()) {
+				const referenceNode = referencePoint.getEdge() as SLSNode<T | N>;
 				referenceNode.checkReferenceNode(length);
 				referenceNode.maintainArithmeticProgression(pos, end - pos);
 				referenceNode.checkReferenceNode(length);
 				if (referenceNode.cardinality == 0) {
-					const deletedEdge = this.deleteEdge(referencePoint);
+					const deletedEdge = referencePoint.deleteEdge();
 					if (deletedEdge != referenceNode) {
 						throw new Error("Did not delete the reference node.");
 					}
@@ -326,7 +326,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 				referencePoint.length++;
 			}
 			if (pos < end - 1) {
-				this.followSuffixLink(referencePoint);
+				referencePoint.followSuffixLink();
 			}
 		}
 
@@ -339,19 +339,19 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 				lastInternalNode?.setSuffixLink(insertPoint.node);
 				lastInternalNode = null;
 			} else {
-				if (this.hasEdge(insertPoint)) {
+				if (insertPoint.hasEdge()) {
 					const insertNode = this.splitEdgeSLS(insertPoint);
 					insertNode.setEdge(nonTerminal, this.createLeaf(pos));
 					lastInternalNode?.setSuffixLink(insertNode);
 					lastInternalNode = insertNode;
 				} else {
-					insertPoint.node.setEdge(this.at(pos + insertPoint.node.length), this.createLeaf(pos));
+					insertPoint.node.setEdge(insertPoint.at(pos + insertPoint.node.length), this.createLeaf(pos));
 					lastInternalNode?.setSuffixLink(insertPoint.node);
 					lastInternalNode = null;
 				}
 			}
 
-			this.followSuffixLink(insertPoint);
+			insertPoint.followSuffixLink();
 		}
 		lastInternalNode?.setSuffixLink(insertPoint.node);
 
