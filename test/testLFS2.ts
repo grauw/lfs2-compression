@@ -1,5 +1,5 @@
 import fs from "fs";
-import { Grammar } from "../lib/Grammar.js";
+import { Grammar } from "../lib/Grammar.ts";
 import { Test, TestSuite, assert, assertEquals, assertArrayEquals } from "./TestSuite.ts";
 
 export default new TestSuite([
@@ -85,7 +85,7 @@ export default new TestSuite([
 		assertLongestFirst(compressedGrammar);
 	}),
 	new Test("Overlapping", () => {
-		const grammar = new Grammar(new Map([
+		const grammar = new Grammar(new Map<symbol | string, string[]>([
 			[Grammar.start, "adeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmX".split("")],
 			["X", "abcadeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmnjkahiafgadeabcadeafgahiajkalm".split("")]
 		]));
@@ -268,7 +268,7 @@ export default new TestSuite([
 	})
 ]);
 
-function assertLFSCompression(path) {
+function assertLFSCompression(path: string) {
 	const data = [...fs.readFileSync(path)];
 	const grammar = new Grammar(new Map([[Grammar.start, data]]));
 	const compressedGrammar = grammar.compress();
@@ -282,31 +282,31 @@ function assertLFSCompression(path) {
 	return compressedGrammar;
 }
 
-function assertLongestFirst(grammar) {
+function assertLongestFirst<T, N>(grammar: Grammar<T, N>) {
 	const rules = grammar.rules;
-	const sizeCache = new Map();
+	const sizeCache = new Map<N, number>();
 	const [[start]] = rules;
 	getDeepSize(rules, start, sizeCache);
 	let previousSize = Infinity;
 	for (const head of rules.keys()) {
-		const size = sizeCache.get(head);
+		const size = sizeCache.get(head)!;
 		assert(size !== undefined);
 		assert(size <= previousSize);
 		previousSize = size;
 	}
 }
 
-function getDeepSize(rules, symbol, sizeCache = new Map()) {
+function getDeepSize<T, N>(rules: ReadonlyMap<N, readonly (T | N)[]>, symbol: N, sizeCache = new Map<N, number>()) {
 	if (!sizeCache.has(symbol)) {
 		if (rules.has(symbol)) {
-			const body = rules.get(symbol);
+			const body = rules.get(symbol)!;
 			const size = body.reduce((accu, symbol) => accu + getDeepSize(rules, symbol, sizeCache), 0);
 			sizeCache.set(symbol, size);
 		} else {
 			sizeCache.set(symbol, 1);
 		}
 	}
-	return sizeCache.get(symbol);
+	return sizeCache.get(symbol)!;
 }
 
 /**
@@ -318,35 +318,43 @@ function getDeepSize(rules, symbol, sizeCache = new Map()) {
  * @param start Start symbol. Defaults to {@link Grammar.start}.
  * @returns The folded reduction.
  */
-function reduceTopLeft(grammar, combineDepth, accuDepth, combineBreadth, accuBreadth, start = Grammar.start) {
-	const reduceTop = (reduceBreadth, accumulator, symbol) => {
+function reduceTopLeft<T, N, A>(
+	grammar: Grammar<T, N>,
+	combineDepth: (accumulator: A, symbol: T | N) => A, accuDepth: A,
+	combineBreadth: (accumulator: A, depth: A) => A, accuBreadth: A,
+	start: N = Grammar.start as N
+) {
+	type ReduceBreadth = (reduceDepth: ReduceDepth, accumulator: A, symbols: readonly (T | N)[]) => A;
+	type ReduceDepth = (reduceBreadth: ReduceBreadth, accumulator: A, symbol: T | N) => A;
+
+	const reduceTop: ReduceDepth = (reduceBreadth, accumulator, symbol) => {
 		accumulator = combineDepth(accumulator, symbol);
-		if (grammar.rules.has(symbol)) {
-			accumulator = reduceBreadth(reduceTop, accumulator, grammar.rules.get(symbol));
+		if (grammar.rules.has(symbol as N)) {
+			accumulator = reduceBreadth(reduceTop, accumulator, grammar.rules.get(symbol as N)!);
 		}
 		return accumulator;
 	};
 
-	const reduceBottom = (reduceBreadth, accumulator, symbol) => {
-		if (grammar.rules.has(symbol)) {
-			accumulator = reduceBreadth(reduceBottom, accumulator, grammar.rules.get(symbol));
+	const reduceBottom: ReduceDepth = (reduceBreadth, accumulator, symbol) => {
+		if (grammar.rules.has(symbol as N)) {
+			accumulator = reduceBreadth(reduceBottom, accumulator, grammar.rules.get(symbol as N)!);
 		}
 		accumulator = combineDepth(accumulator, symbol);
 		return accumulator;
 	};
 
-	const reduceLeft = (reduceDepth, accumulator, symbols) => {
+	const reduceLeft: ReduceBreadth = (reduceDepth, accumulator, symbols: readonly (T | N)[]) => {
 		return symbols.reduce((accu, symbol) => combineBreadth(accu, reduceDepth(reduceLeft, accumulator, symbol)), accuBreadth);
 	};
 
-	const reduceRight = (reduceDepth, accumulator, symbols) => {
+	const reduceRight: ReduceBreadth = (reduceDepth, accumulator, symbols: readonly (T | N)[]) => {
 		return symbols.reduceRight((accu, symbol) => combineBreadth(accu, reduceDepth(reduceRight, accumulator, symbol)), accuBreadth);
 	};
 
 	return reduceTop(reduceLeft, accuDepth, start);
 }
 
-function getMaxDepth(grammar) {
+function getMaxDepth<T, N>(grammar: Grammar<T, N>) {
 	return reduceTopLeft(grammar,
 		(accumulator, symbol) => accumulator + 1, 0,
 		(accumulator, depth) => Math.max(accumulator, depth), -Infinity,

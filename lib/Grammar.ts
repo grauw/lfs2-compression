@@ -1,6 +1,19 @@
 import { SLSTree } from "./SLSTree.ts";
 
 /**
+ * Configuration options for LFS2 grammar compression.
+ */
+export type CompressOptions<N = symbol> = {
+	/** Minimum length to compress to, no less than 1. Defaults to 2. */
+	minimumLength?: number;
+	/** Function to generate a new non-terminal. Defaults to creating symbols. */
+	createNonTerminal?: (count: number) => N;
+};
+
+export type Expansion<T, N> = readonly (T | N)[];
+export type Rules<T, N> = ReadonlyMap<N, Expansion<T, N>>;
+
+/**
  * A context-free grammar consisting of production rules of the form A → α,
  * which map single non-terminal symbols (A) to an expansion of symbols α either
  * terminal or non-terminal.
@@ -10,22 +23,24 @@ import { SLSTree } from "./SLSTree.ts";
  *
  * The left-hand side is referred to as the non-terminal, and the right-hand
  * side is referred to as the expansion.
+ * 
+ * @typeParam T Terminal symbols type.
+ * @typeParam N Non-terminal symbols type.
  */
-export class Grammar {
-	rules;
+export class Grammar<T, N = symbol> implements Rules<T, N> {
+	public readonly rules: Rules<T, N>;
 
 	/**
 	 * Default start symbol.
-	 * @readonly
 	 */
-	static start = Symbol("S");
+	public static readonly start: unique symbol = Symbol("S");
 
 	/**
 	 * Construct a grammar given a map of production rules. The expansions must be arrays.
 	 * @param rules A map or iterable pairs of non-terminals and their expansions.
 	 */
-	constructor(rules = new Map()) {
-		this.rules = rules instanceof Map ? rules : new Map(rules);
+	public constructor(rules: Iterable<readonly [N, Expansion<T, N>]> = new Map<N, Expansion<T, N>>()) {
+		this.rules = rules instanceof Map ? rules : new Map<N, Expansion<T, N>>(rules);
 	}
 
 	/**
@@ -33,7 +48,7 @@ export class Grammar {
 	 * @param nonTerminal Non-terminal to test.
 	 * @returns Whether the rule exists.
 	 */
-	has(nonTerminal) {
+	public has(nonTerminal: N): boolean {
 		return this.rules.has(nonTerminal);
 	}
 
@@ -42,7 +57,7 @@ export class Grammar {
 	 * @param nonTerminal Non-terminal to get.
 	 * @returns The expansion of the rule.
 	 */
-	get(nonTerminal) {
+	public get(nonTerminal: N): Expansion<T, N> | undefined {
 		return this.rules.get(nonTerminal);
 	}
 
@@ -50,7 +65,7 @@ export class Grammar {
 	 * Iterate over each production rule in the grammar.
 	 * @param consumer Consumer function which takes the non-terminal and expansion.
 	 */
-	forEach(consumer) {
+	public forEach(consumer: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => void): void {
 		this.rules.forEach((expansion, nonTerminal) => consumer(expansion, nonTerminal, this));
 	}
 
@@ -58,7 +73,7 @@ export class Grammar {
 	 * Get iterator over the non-terminals of the production rules.
 	 * @returns Non-terminal iterator.
 	 */
-	keys() {
+	public keys(): MapIterator<N> {
 		return this.rules.keys();
 	}
 
@@ -66,7 +81,7 @@ export class Grammar {
 	 * Get iterator over the expansions of the production rules.
 	 * @returns Expansion iterator.
 	 */
-	values() {
+	public values(): MapIterator<Expansion<T, N>> {
 		return this.rules.values();
 	}
 
@@ -74,7 +89,7 @@ export class Grammar {
 	 * Get iterator over the [non-terminals, expansion] pairs of the production rules.
 	 * @returns Non-terminal and expansion pair iterator.
 	 */
-	entries() {
+	public entries(): MapIterator<[N, Expansion<T, N>]> {
 		return this.rules.entries();
 	}
 
@@ -82,7 +97,7 @@ export class Grammar {
 	 * Get iterator over the [non-terminals, expansion] pairs of the production rules.
 	 * @returns Non-terminal and expansion pair iterator.
 	 */
-	[Symbol.iterator]() {
+	public [Symbol.iterator](): MapIterator<[N, Expansion<T, N>]> {
 		return this.rules[Symbol.iterator]();
 	}
 
@@ -90,7 +105,7 @@ export class Grammar {
 	 * The number of production rules in this grammar.
 	 * @returns Rule count.
 	 */
-	get size() {
+	public get size(): number {
 		return this.rules.size;
 	}
 
@@ -98,7 +113,7 @@ export class Grammar {
 	 * Get the number of production rules in this grammar.
 	 * @returns Rule count.
 	 */
-	getRuleCount() {
+	public getRuleCount(): number {
 		return this.rules.size;
 	}
 
@@ -106,7 +121,7 @@ export class Grammar {
 	 * Get the size of the grammar, that is, the sum of the production rules’ expansion size.
 	 * @returns Size of the grammar.
 	 */
-	getSize() {
+	public getSize(): number {
 		return this.reduce((size, expansion) => size + expansion.length, 0);
 	}
 
@@ -114,7 +129,7 @@ export class Grammar {
 	 * Get the set of non-terminals in the grammar.
 	 * @returns Set of non-terminals.
 	 */
-	getNonTerminals() {
+	public getNonTerminals(): Set<N> {
 		return new Set(this.rules.keys());
 	}
 
@@ -123,8 +138,8 @@ export class Grammar {
 	 * @param start Start symbol. Defaults to {@link Grammar.start}.
 	 * @returns Terminal iterable.
 	 */
-	terminals(start = Grammar.start) {
-		return new TerminalsIterable(this.rules, start);
+	public terminals(start: N = Grammar.start as N): TerminalsIterable<T, N> {
+		return new TerminalsIterable<T, N>(this.rules, start);
 	}
 
 	/**
@@ -132,8 +147,8 @@ export class Grammar {
 	 * @param start Start symbol. Defaults to {@link Grammar.start}.
 	 * @returns Non-terminal iterable.
 	 */
-	preorder(start = Grammar.start) {
-		return new PreorderIterable(this.rules, start);
+	public preorder(start: N = Grammar.start as N): PreorderIterable<T, N> {
+		return new PreorderIterable<T, N>(this.rules, start);
 	}
 
 	/**
@@ -141,8 +156,8 @@ export class Grammar {
 	 * @param start Start symbol. Defaults to {@link Grammar.start}.
 	 * @returns Non-terminal iterable.
 	 */
-	postorder(start = Grammar.start) {
-		return new PostorderIterable(this.rules, start);
+	public postorder(start: N = Grammar.start as N): PostorderIterable<T, N> {
+		return new PostorderIterable<T, N>(this.rules, start);
 	}
 
 	/**
@@ -150,8 +165,8 @@ export class Grammar {
 	 * @param mapFunction Function receiving the rule non-terminal and expansion, producing a new expansion.
 	 * @returns Mapped grammar.
 	 */
-	map(mapFunction) {
-		const rules = new Map();
+	public map<U = T>(mapFunction: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => Expansion<U, N>): Grammar<U, N> {
+		const rules = new Map<N, Expansion<U, N>>();
 		for (const [nonTerminal, expansion] of this.rules) {
 			rules.set(nonTerminal, mapFunction(expansion, nonTerminal, this));
 		}
@@ -163,8 +178,8 @@ export class Grammar {
 	 * @param predicate Predicate receiving the rule non-terminal and expansion.
 	 * @returns Filtered grammar.
 	 */
-	filter(predicate) {
-		const rules = new Map();
+	public filter(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): Grammar<T, N> {
+		const rules = new Map<N, Expansion<T, N>>();
 		for (const [nonTerminal, expansion] of this.rules) {
 			if (predicate(expansion, nonTerminal, this)) {
 				rules.set(nonTerminal, expansion);
@@ -179,7 +194,7 @@ export class Grammar {
 	 * @param accumulator The initial value for the accumulator.
 	 * @returns Reduced value.
 	 */
-	reduce(combine, accumulator) {
+	public reduce<A>(combine: (accumulator: A, expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => A, accumulator: A): A {
 		for (const [nonTerminal, expansion] of this.rules) {
 			accumulator = combine(accumulator, expansion, nonTerminal, this);
 		}
@@ -191,7 +206,7 @@ export class Grammar {
 	 * @param predicate Predicate receiving the rule non-terminal and expansion.
 	 * @returns Whether any rule satisfies the predicate.
 	 */
-	some(predicate) {
+	public some(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): boolean {
 		for (const [nonTerminal, expansion] of this.rules) {
 			if (predicate(expansion, nonTerminal, this)) {
 				return true;
@@ -205,7 +220,7 @@ export class Grammar {
 	 * @param predicate Predicate receiving the rule non-terminal and expansion.
 	 * @returns Whether all rules satisfy the predicate.
 	 */
-	every(predicate) {
+	public every(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): boolean {
 		for (const [nonTerminal, expansion] of this.rules) {
 			if (!predicate(expansion, nonTerminal, this)) {
 				return false;
@@ -220,7 +235,7 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Combined grammar.
 	 */
-	union(other) {
+	public union(other: Rules<T, N>): Grammar<T, N> {
 		const rules = new Map(this.rules);
 		for (const [nonTerminal, expansion] of other) {
 			if (!rules.has(nonTerminal)) {
@@ -235,11 +250,12 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Intersected grammar.
 	 */
-	intersection(other) {
-		const rules = new Map();
+	public intersection(other: Rules<T, N>): Grammar<T, N> {
+		const rules = new Map<N, Expansion<T, N>>();
 		for (const nonTerminal of other.keys()) {
-			if (this.rules.has(nonTerminal)) {
-				rules.set(nonTerminal, this.rules.get(nonTerminal));
+			const expansion = this.rules.get(nonTerminal);
+			if (expansion) {
+				rules.set(nonTerminal, expansion);
 			}
 		}
 		return new Grammar(rules);
@@ -250,7 +266,7 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Difference grammar.
 	 */
-	difference(other) {
+	public difference(other: Rules<T, N>): Grammar<T, N> {
 		const rules = new Map(this.rules);
 		for (const nonTerminal of other.keys()) {
 			rules.delete(nonTerminal);
@@ -263,7 +279,7 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Symmetric difference grammar.
 	 */
-	symmetricDifference(other) {
+	public symmetricDifference(other: Rules<T, N>): Grammar<T, N> {
 		const rules = new Map(this.rules);
 		for (const [nonTerminal, expansion] of other) {
 			if (rules.has(nonTerminal)) {
@@ -280,7 +296,7 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Is subset.
 	 */
-	isSubsetOf(other) {
+	public isSubsetOf(other: Rules<T, N>): boolean {
 		for (const nonTerminal of this.keys()) {
 			if (!other.has(nonTerminal)) {
 				return false;
@@ -294,7 +310,7 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Is superset.
 	 */
-	isSupersetOf(other) {
+	public isSupersetOf(other: Rules<T, N>): boolean {
 		for (const nonTerminal of other.keys()) {
 			if (!this.rules.has(nonTerminal)) {
 				return false;
@@ -308,7 +324,7 @@ export class Grammar {
 	 * @param other The other grammar.
 	 * @returns Is disjoint.
 	 */
-	isDisjointFrom(other) {
+	public isDisjointFrom(other: Rules<T, N>): boolean {
 		for (const nonTerminal of other.keys()) {
 			if (this.rules.has(nonTerminal)) {
 				return false;
@@ -325,13 +341,11 @@ export class Grammar {
 	 *
 	 * This process can also be referred to as “outlining”.
 	 *
-	 * @param [options] Options to configure the compression.
-	 * @param [options.minimumLength=2] Minimum length to compress to, no less than 1. Defaults to 2.
-	 * @param [options.createNonTerminal=Symbol] Function to generate a new non-terminal. Defaults to creating symbols.
+	 * @param options Compression options.
 	 * @returns Compressed grammar.
 	 */
-	compress(options) {
-		const tree = new SLSTree();
+	public compress(options?: CompressOptions<N>): Grammar<T, N> {
+		const tree = new SLSTree<T, N>();
 		tree.addRules(this.rules);
 		tree.compress(options?.minimumLength, options?.createNonTerminal);
 		return new Grammar(tree.getRules());
@@ -343,25 +357,25 @@ export class Grammar {
 	 * @param start Start symbol. Defaults to {@link Grammar.start}.
 	 * @returns Inlined grammar.
 	 */
-	inline(predicate, start = Grammar.start) {
-		const rules = new Map();
-		const substitutions = new Map();
+	public inline(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean, start: N = Grammar.start as N): Grammar<T, N> {
+		const rules = new Map<N, Expansion<T, N>>();
+		const substitutions = new Map<T | N, Expansion<T, N>>();
 		const postorder = this.postorder(start);
 		for (const nonTerminal of postorder) {
-			const expansions = [];
+			const expansions: Expansion<T, N>[] = [];
 			for (const symbol of postorder.expansion) {
 				if (!substitutions.has(symbol)) {
-					if (rules.has(symbol)) {
-						const expansion = rules.get(symbol);
-						const inline = predicate(expansion, symbol, this);
+					if (rules.has(symbol as N)) {
+						const expansion = rules.get(symbol as N)!;
+						const inline = predicate(expansion, symbol as N, this);
 						substitutions.set(symbol, inline ? expansion : [symbol]);
 					} else {
 						substitutions.set(symbol, [symbol]);
 					}
 				}
-				expansions.push(substitutions.get(symbol));
+				expansions.push(substitutions.get(symbol)!);
 			}
-			rules.set(nonTerminal, expansions.flat())
+			rules.set(nonTerminal, expansions.flat());
 		}
 		for (const [nonTerminal, expansion] of this) {
 			if (!rules.has(nonTerminal)) {
@@ -376,29 +390,29 @@ export class Grammar {
 	 * consists of a single non-terminal.
 	 * @returns Grammar with unit rules inlined.
 	 */
-	inlineUnitRules() {
-		const unitMap = new Map();
+	public inlineUnitRules(): Grammar<T, N> {
+		const unitMap = new Map<N, N>();
 		for (const [nonTerminal, expansion] of this.rules) {
-			if (expansion.length == 1 && this.rules.has(expansion[0])) {
-				unitMap.set(nonTerminal, expansion[0]);
+			if (expansion.length == 1 && this.rules.has(expansion[0] as N)) {
+				unitMap.set(nonTerminal, expansion[0] as N);
 			}
 		}
-		const unitMapRec = new Map();
-		const substituteRec = (symbol, initial) => symbol != initial && unitMap.has(symbol) ? substituteRec(unitMap.get(symbol), initial) : symbol;
+		const unitMapRec = new Map<N, N>();
+		const substituteRec = (symbol: N, initial: N): N => symbol != initial && unitMap.has(symbol) ? substituteRec(unitMap.get(symbol)!, initial) : symbol;
 		for (const [nonTerminal, substitution] of unitMap) {
 			unitMapRec.set(nonTerminal, substituteRec(substitution, nonTerminal));
 		}
-		return this.map((expansion, nonTerminal) => unitMapRec.has(nonTerminal) ? [unitMapRec.get(nonTerminal)] :
-			expansion.map(symbol => unitMapRec.has(symbol) ? unitMapRec.get(symbol) : symbol));
+		return this.map((expansion, nonTerminal) => unitMapRec.has(nonTerminal) ? [unitMapRec.get(nonTerminal)!] :
+			expansion.map(symbol => unitMapRec.has(symbol as N) ? unitMapRec.get(symbol as N)! : symbol));
 	}
 
 	/**
 	 * Inline empty production rules of the form A → ε, where the expansion is empty.
 	 * @returns Grammar with empty rules inlined.
 	 */
-	inlineEmptyRules() {
+	inlineEmptyRules(): Grammar<T, N> {
 		return this.map(expansion => expansion.flatMap(
-			symbol => !this.rules.has(symbol) || this.rules.get(symbol).length ? [symbol] : []));
+			symbol => !this.rules.has(symbol as N) || this.rules.get(symbol as N)!.length ? [symbol] : []));
 	}
 
 	/**
@@ -406,17 +420,17 @@ export class Grammar {
 	 * @param startSymbols Set of start symbols. Defaults to {@link Grammar.start}.
 	 * @returns Grammar without unreachable rules.
 	 */
-	getReachableRules(startSymbols = new Set([Grammar.start])) {
-		const rules = new Map();
-		const visitRec = symbols => {
+	public getReachableRules(startSymbols: Iterable<N> = new Set([Grammar.start]) as Set<N>): Grammar<T, N> {
+		const rules = new Map<N, Expansion<T, N>>();
+		const visitRec = (symbols: Iterable<T | N>) => {
 			for (const symbol of symbols) {
-				if (!rules.has(symbol) && this.rules.has(symbol)) {
-					const expansion = this.rules.get(symbol);
-					rules.set(symbol, expansion);
+				if (!rules.has(symbol as N) && this.rules.has(symbol as N)) {
+					const expansion = this.rules.get(symbol as N)!;
+					rules.set(symbol as N, expansion);
 					visitRec(expansion);
 				}
 			}
-		}
+		};
 		visitRec(startSymbols);
 		return new Grammar(rules);
 	}
@@ -425,14 +439,14 @@ export class Grammar {
 	 * Get a map of all symbols to the production rules where they occur.
 	 * @returns Map of symbols to a set of non-terminals.
 	 */
-	getOccurrences() {
-		const occurrences = new Map();
+	public getOccurrences(): Map<T | N, Set<N>> {
+		const occurrences = new Map<T | N, Set<N>>();
 		for (const [nonTerminal, expansion] of this.rules) {
 			for (const symbol of expansion) {
 				if (!occurrences.has(symbol)) {
 					occurrences.set(symbol, new Set());
 				}
-				occurrences.get(symbol).add(nonTerminal);
+				occurrences.get(symbol)!.add(nonTerminal);
 			}
 		}
 		return occurrences;
@@ -442,11 +456,11 @@ export class Grammar {
 	 * Get a map of symbol occurrence counts.
 	 * @returns Map of symbols to occurrence counts.
 	 */
-	getOccurrenceCounts() {
-		const counts = new Map();
+	public getOccurrenceCounts(): Map<T | N, number> {
+		const counts = new Map<T | N, number>();
 		for (const expansion of this.rules.values()) {
 			for (const symbol of expansion) {
-				counts.set(symbol, counts.has(symbol) ? counts.get(symbol) + 1 : 1);
+				counts.set(symbol, counts.has(symbol) ? counts.get(symbol)! + 1 : 1);
 			}
 		}
 		return counts;
@@ -457,9 +471,9 @@ export class Grammar {
 	 * @param start Start symbol. Defaults to {@link Grammar.start}.
 	 * @returns Recursive non-terminals.
 	 */
-	getRecursiveRules(start = Grammar.start) {
-		const recursive = new Set();
-		const findRecursiveRec = (nonTerminal, parents) => {
+	public getRecursiveRules(start: N = Grammar.start as N): Set<N> {
+		const recursive = new Set<N>();
+		const findRecursiveRec = (nonTerminal: N, parents: Set<N>) => {
 			if (parents.has(nonTerminal)) {
 				for (const parent of parents) {
 					recursive.add(parent);
@@ -467,68 +481,70 @@ export class Grammar {
 				recursive.add(nonTerminal);
 			} else if (this.rules.has(nonTerminal)) {
 				parents.add(nonTerminal);
-				for (const symbol of this.rules.get(nonTerminal)) {
-					if (this.rules.has(symbol) && !recursive.has(symbol)) {
-						findRecursiveRec(symbol, parents);
+				for (const symbol of this.rules.get(nonTerminal)!) {
+					if (this.rules.has(symbol as N) && !recursive.has(symbol as N)) {
+						findRecursiveRec(symbol as N, parents);
 					}
 				}
 				parents.delete(nonTerminal);
 			}
 		};
-		findRecursiveRec(start, new Set());
+		findRecursiveRec(start, new Set<N>());
 		return recursive;
 	}
 }
 
-class GrammarIterableBase {
-	rules;
-	visited;
-	nonTerminalStack;
-	expansionStack;
-	indexStack;
-	nonTerminal;
-	expansion;
-	index;
+abstract class GrammarIterableBase<T, N, Y> implements Iterable<Y, void, unknown> {
+	protected readonly rules: Rules<T, N>;
+	protected readonly visited: Set<N>;
+	protected readonly nonTerminalStack: N[];
+	protected readonly expansionStack: Expansion<T, N>[];
+	protected readonly indexStack: number[];
+	public nonTerminal!: N;
+	public expansion!: Expansion<T, N>;
+	public index!: number;
 
-	constructor(rules, start) {
+	public abstract [Symbol.iterator](): Generator<Y, void, unknown>;
+
+	public constructor(rules: Rules<T, N>, start: N) {
 		if (!rules.has(start)) {
 			throw new Error("Not a non-terminal.");
 		}
 		this.rules = rules;
-		this.visited = new Set();
+		this.visited = new Set<N>();
 		this.nonTerminalStack = [];
 		this.expansionStack = [];
 		this.indexStack = [];
 		this.enter(start, true);
 	}
 
-	enter(nonTerminal, jump = false) {
+	protected enter(nonTerminal: N, jump = false) {
 		if (!jump) {
 			this.nonTerminalStack.push(this.nonTerminal);
 			this.expansionStack.push(this.expansion);
 			this.indexStack.push(this.index);
 		}
 		this.nonTerminal = nonTerminal;
-		this.expansion = this.rules.get(nonTerminal);
+		this.expansion = this.rules.get(nonTerminal)!;
 		this.index = 0;
 		this.visited.add(nonTerminal);
 	}
 
-	exit() {
-		this.nonTerminal = this.nonTerminalStack.pop();
-		this.expansion = this.expansionStack.pop();
-		this.index = this.indexStack.pop();
+	protected exit() {
+		this.nonTerminal = this.nonTerminalStack.pop()!;
+		this.expansion = this.expansionStack.pop()!;
+		this.index = this.indexStack.pop()!;
 	}
 }
 
-export class TerminalsIterable extends GrammarIterableBase {
-	*[Symbol.iterator]() {
+export class TerminalsIterable<T, N = symbol> extends GrammarIterableBase<T, N, T | N> {
+	public *[Symbol.iterator](): Generator<T | N, void, unknown> {
 		while (true) {
 			if (this.index < this.expansion.length) {
 				const symbol = this.expansion[this.index];
 				this.index++;
-				if (this.rules.has(symbol)) {
-					this.enter(symbol, this.index >= this.expansion.length);
+				if (this.rules.has(symbol as N)) {
+					this.enter(symbol as N, this.index >= this.expansion.length);
 				} else {
 					yield symbol;
 				}
@@ -541,15 +557,15 @@ export class TerminalsIterable extends GrammarIterableBase {
 	}
 }
 
-export class PreorderIterable extends GrammarIterableBase {
-	*[Symbol.iterator]() {
+export class PreorderIterable<T, N = symbol> extends GrammarIterableBase<T, N, N> {
+	public *[Symbol.iterator](): Generator<N, void, unknown> {
 		yield this.nonTerminal;
 		while (true) {
 			if (this.index < this.expansion.length) {
 				const symbol = this.expansion[this.index];
 				this.index++;
-				if (this.rules.has(symbol) && !this.visited.has(symbol)) {
-					this.enter(symbol);
+				if (this.rules.has(symbol as N) && !this.visited.has(symbol as N)) {
+					this.enter(symbol as N);
 					yield this.nonTerminal;
 				}
 			} else if (this.nonTerminalStack.length > 0) {
@@ -561,14 +577,14 @@ export class PreorderIterable extends GrammarIterableBase {
 	}
 }
 
-export class PostorderIterable extends GrammarIterableBase {
-	*[Symbol.iterator]() {
+export class PostorderIterable<T, N = symbol> extends GrammarIterableBase<T, N, N> {
+	public *[Symbol.iterator](): Generator<N, void, unknown> {
 		while (true) {
 			if (this.index < this.expansion.length) {
 				const symbol = this.expansion[this.index];
 				this.index++;
-				if (this.rules.has(symbol) && !this.visited.has(symbol)) {
-					this.enter(symbol);
+				if (this.rules.has(symbol as N) && !this.visited.has(symbol as N)) {
+					this.enter(symbol as N);
 				}
 			} else if (this.nonTerminalStack.length > 0) {
 				yield this.nonTerminal;

@@ -44,14 +44,14 @@ export function assertEquals(value: unknown, expected: unknown) {
 		throw new Error(`Fail: Expected ${String(expected)}, was ${String(value)}`);
 }
 
-export function assertArrayEquals(array: Array<unknown>, expectedArray: Array<unknown>) {
+export function assertArrayEquals(array: readonly unknown[], expectedArray: readonly unknown[]) {
 	assertEquals(array.length, expectedArray.length);
 	for (let i = 0; i < expectedArray.length; i++) {
 		assertEquals(array[i], expectedArray[i]);
 	}
 }
 
-export function assertArrayDeepEquals(array: Array<unknown>, expectedArray: Array<unknown>) {
+export function assertArrayDeepEquals(array: readonly unknown[], expectedArray: readonly unknown[]) {
 	assertEquals(array.length, expectedArray.length);
 	for (let i = 0; i < expectedArray.length; i++) {
 		const value = array[i], expected = expectedArray[i];

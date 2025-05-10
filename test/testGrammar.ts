@@ -1,4 +1,4 @@
-import { Grammar } from "../lib/Grammar.js";
+import { Grammar } from "../lib/Grammar.ts";
 import { Test, TestSuite, assert, assertEquals, assertArrayEquals, assertArrayDeepEquals } from "./TestSuite.ts";
 
 export default new TestSuite([
@@ -256,13 +256,13 @@ export default new TestSuite([
 	}),
 	new Test("inlineEmptyRules", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
-		const grammar = new Grammar([
+		const grammar = new Grammar<number, symbol>([
 			[A, [A, B, C, D]],
 			[B, [1, 2]],
 			[C, [3]],
 			[D, []],
 		]).inlineEmptyRules();
-		assertGrammarEquals(grammar, new Grammar([
+		assertGrammarEquals(grammar, new Grammar<number, symbol>([
 			[A, [A, B, C]],
 			[B, [1, 2]],
 			[C, [3]],
@@ -291,10 +291,10 @@ export default new TestSuite([
 	}),
 ]);
 
-function assertGrammarEquals(grammar, expected) {
+function assertGrammarEquals<T, N>(grammar: Grammar<T, N>, expected: Grammar<T, N>) {
 	assertEquals(grammar.size, expected.size);
 	for (const [nonTerminal, expansion] of expected) {
 		assert(grammar.has(nonTerminal));
-		assertArrayEquals(grammar.get(nonTerminal), expansion);
+		assertArrayEquals(grammar.get(nonTerminal)!, expansion);
 	}
 }
