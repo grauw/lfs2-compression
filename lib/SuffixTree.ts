@@ -23,7 +23,7 @@ export class Node<S> extends Interval {
 	public constructor(start: number, length: number) {
 		super(start, length);
 		this.edges = this.leaf ? null : new Map<S, Node<S>>();
-		this.suffixLink = null;
+		this.suffixLink = this.root ? this : null;
 	}
 
 	public get root() {
@@ -41,9 +41,7 @@ export class Node<S> extends Interval {
 	public setSuffixLink(node: Node<S>) {
 		if (!this.internal)
 			throw new Error("Internal node expected.");
-		if (!node.internal && !node.root)
-			throw new Error("Internal or root node expected.");
-		if (this.suffixLink !== null)
+		if (this.suffixLink)
 			throw new Error("Node already has a suffix link.");
 		this.suffixLink = node;
 	}
@@ -188,14 +186,9 @@ export class Point<S> {
 	}
 
 	public followSuffixLink() {
-		if (this.#node.suffixLink === null) {
-			if (!this.#node.root)
-				throw new Error("Root node expected.");
-		} else {
-			if (!this.#node.suffixLink)
-				throw new Error("Suffix link expected.");
-			this.#node = this.#node.suffixLink;
-		}
+		if (!this.#node.suffixLink)
+			throw new Error("Suffix link expected.");
+		this.#node = this.#node.suffixLink;
 		this.#start++;
 		this.#length--;
 		this.#check();
