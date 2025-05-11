@@ -29,7 +29,7 @@
     "./dist/lib/**"
   ],
   "scripts": {
-    "test": "node test/test.ts",
+    "test": "node --test \"test/**.ts\"",
     "types:check": "tsc --noEmit -p .",
     "prepack": "tsc -p ."
   }

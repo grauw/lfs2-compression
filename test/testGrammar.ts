@@ -1,33 +1,34 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
 import { Grammar } from "../lib/Grammar.ts";
-import { Test, TestSuite, assert, assertEquals, assertArrayEquals, assertArrayDeepEquals } from "./TestSuite.ts";
 
-export default new TestSuite([
-	new Test("Empty grammar", () => {
+await suite("Grammar", async () => void await Promise.all([
+	test("Empty grammar", () => {
 		const grammar = new Grammar();
-		assertEquals(grammar.getRuleCount(), 0);
-		assertEquals(grammar.getSize(), 0);
+		assert.equal(grammar.getRuleCount(), 0);
+		assert.equal(grammar.getSize(), 0);
 	}),
-	new Test("Single", () => {
+	test("Single", () => {
 		const grammar = new Grammar([[Grammar.start, ["b", "a", "n", "a", "n", "a"]]]);
-		assertEquals(grammar.getRuleCount(), 1);
-		assertEquals(grammar.getSize(), 6);
+		assert.equal(grammar.getRuleCount(), 1);
+		assert.equal(grammar.getSize(), 6);
 	}),
-	new Test("Multiple nested", () => {
+	test("Multiple nested", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
 			[B, [C, C]],
 			[C, [3, 4]]
 		]);
-		assertEquals(grammar.getRuleCount(), 3);
-		assertEquals(grammar.getSize(), 7);
+		assert.equal(grammar.getRuleCount(), 3);
+		assert.equal(grammar.getSize(), 7);
 	}),
-	new Test("terminals", () => {
+	test("terminals", () => {
 		const input = "banana".split("");
 		const grammar = new Grammar([[Grammar.start, input]]);
 		assertArrayEquals([...grammar.terminals()], input);
 	}),
-	new Test("preorder", () => {
+	test("preorder", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
 		const grammar = new Grammar([
 			[A, [1, D, B]],
@@ -37,7 +38,7 @@ export default new TestSuite([
 		]);
 		assertArrayEquals([...grammar.preorder(A)], [A, D, C, B]);
 	}),
-	new Test("postorder", () => {
+	test("postorder", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
 		const grammar = new Grammar([
 			[A, [1, D, B]],
@@ -47,7 +48,7 @@ export default new TestSuite([
 		]);
 		assertArrayEquals([...grammar.postorder(A)], [C, D, B, A]);
 	}),
-	new Test("map", () => {
+	test("map", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -60,7 +61,7 @@ export default new TestSuite([
 			[C, []]
 		]));
 	}),
-	new Test("filter", () => {
+	test("filter", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -71,7 +72,7 @@ export default new TestSuite([
 			[C, [3, 4]]
 		]));
 	}),
-	new Test("reduce", () => {
+	test("reduce", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -80,9 +81,9 @@ export default new TestSuite([
 		]);
 		const result = grammar.reduce((accumulator, expansion, nonTerminal) =>
 			accumulator + (nonTerminal == B || expansion.includes(B) ? 2 : 1), 0);
-		assertEquals(result, 5);
+		assert.equal(result, 5);
 	}),
-	new Test("some", () => {
+	test("some", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -92,7 +93,7 @@ export default new TestSuite([
 		assert(grammar.some((expansion, nonTerminal) => nonTerminal == A && expansion.includes(2)));
 		assert(!grammar.some((expansion, nonTerminal) => nonTerminal == C && expansion.includes(2)));
 	}),
-	new Test("every", () => {
+	test("every", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -102,7 +103,7 @@ export default new TestSuite([
 		assert(grammar.every((expansion, nonTerminal) => nonTerminal == B || expansion.some(value => typeof value == "number")));
 		assert(!grammar.every((expansion, nonTerminal) => nonTerminal == B && expansion.includes(C)));
 	}),
-	new Test("union", () => {
+	test("union", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -117,7 +118,7 @@ export default new TestSuite([
 			[C, [7, 8]]
 		]));
 	}),
-	new Test("intersection", () => {
+	test("intersection", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -130,7 +131,7 @@ export default new TestSuite([
 			[B, [3, 4]]
 		]));
 	}),
-	new Test("difference", () => {
+	test("difference", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -143,7 +144,7 @@ export default new TestSuite([
 			[A, [1, 2]]
 		]));
 	}),
-	new Test("symmetricDifference", () => {
+	test("symmetricDifference", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -157,7 +158,7 @@ export default new TestSuite([
 			[C, [7, 8]]
 		]));
 	}),
-	new Test("isSubsetOf", () => {
+	test("isSubsetOf", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -172,7 +173,7 @@ export default new TestSuite([
 			[A, [1, 2]]
 		])));
 	}),
-	new Test("isSupersetOf", () => {
+	test("isSupersetOf", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -187,7 +188,7 @@ export default new TestSuite([
 			[C, [5, 6]]
 		])));
 	}),
-	new Test("isDisjointFrom", () => {
+	test("isDisjointFrom", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, 2]],
@@ -201,7 +202,7 @@ export default new TestSuite([
 			[C, [5, 6]]
 		])));
 	}),
-	new Test("getReachableRules", () => {
+	test("getReachableRules", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -214,7 +215,7 @@ export default new TestSuite([
 			[B, [3, B]]
 		]));
 	}),
-	new Test("inline", () => {
+	test("inline", () => {
 		const [A, B, C, D, E, F] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D"), Symbol("E"), Symbol("F")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -233,7 +234,7 @@ export default new TestSuite([
 			[F, [7, 8]]
 		]));
 	}),
-	new Test("inlineUnitRules", () => {
+	test("inlineUnitRules", () => {
 		const [A, B, C, D, E, F, G] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D"), Symbol("E"), Symbol("F"), Symbol("G")];
 		const grammar = new Grammar([
 			[A, [A, B, C, E, F, G, 2]],
@@ -254,7 +255,7 @@ export default new TestSuite([
 			[G, [1]]
 		]));
 	}),
-	new Test("inlineEmptyRules", () => {
+	test("inlineEmptyRules", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
 		const grammar = new Grammar<number, symbol>([
 			[A, [A, B, C, D]],
@@ -269,7 +270,7 @@ export default new TestSuite([
 			[D, []]
 		]));
 	}),
-	new Test("getOccurrences", () => {
+	test("getOccurrences", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -279,7 +280,7 @@ export default new TestSuite([
 		assertArrayDeepEquals([...grammar.getOccurrences()].map(([symbol, occurrences]) => [symbol, [...occurrences]]),
 			[[1, [A]], [B, [A, C]], [2, [A]], [3, [B]], [C, [B, C]]]);
 	}),
-	new Test("getOccurrenceCounts", () => {
+	test("getOccurrenceCounts", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
 			[A, [1, B, 2]],
@@ -289,12 +290,31 @@ export default new TestSuite([
 		assertArrayDeepEquals([...grammar.getOccurrenceCounts()],
 			[[1, 1], [B, 1], [2, 1], [C, 2], [3, 1], [4, 1]]);
 	}),
-]);
+]));
 
 function assertGrammarEquals<T, N>(grammar: Grammar<T, N>, expected: Grammar<T, N>) {
-	assertEquals(grammar.size, expected.size);
+	assert.equal(grammar.size, expected.size);
 	for (const [nonTerminal, expansion] of expected) {
 		assert(grammar.has(nonTerminal));
 		assertArrayEquals(grammar.get(nonTerminal)!, expansion);
+	}
+}
+
+function assertArrayEquals(array: readonly unknown[], expectedArray: readonly unknown[]) {
+	assert.equal(array.length, expectedArray.length);
+	for (let i = 0; i < expectedArray.length; i++) {
+		assert.equal(array[i], expectedArray[i]);
+	}
+}
+
+function assertArrayDeepEquals(array: readonly unknown[], expectedArray: readonly unknown[]) {
+	assert.equal(array.length, expectedArray.length);
+	for (let i = 0; i < expectedArray.length; i++) {
+		const value = array[i], expected = expectedArray[i];
+		if (value instanceof Array && expected instanceof Array) {
+			assertArrayDeepEquals(value, expected);
+		} else {
+			assert.equal(value, expected);
+		}
 	}
 }

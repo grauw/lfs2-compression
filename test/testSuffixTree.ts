@@ -1,36 +1,37 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
 import { SuffixTree } from "../lib/SuffixTree.ts";
-import { Test, TestSuite, assert, assertEquals, assertArrayEquals } from "./TestSuite.ts";
 
-export default new TestSuite([
-	new Test("Empty sequence", () => {
+await suite("Suffix Tree", async () => void await Promise.all([
+	test("Empty sequence", () => {
 		const tree = makeSuffixTree("");
 		assertSuffixTree(tree, {});
 	}),
-	new Test("Single symbol", () => {
+	test("Single symbol", () => {
 		const tree = makeSuffixTree("a");
 		assertSuffixTree(tree, { a: {} });
 	}),
-	new Test("Distinct symbols", () => {
+	test("Distinct symbols", () => {
 		const tree = makeSuffixTree("abc");
 		assertSuffixTree(tree, { abc: {}, bc: {}, c: {} });
 	}),
-	new Test("Identical symbols", () => {
+	test("Identical symbols", () => {
 		const tree = makeSuffixTree("aaa");
 		assertSuffixTree(tree, { aaa: {} });
 	}),
-	new Test("Identical symbols + terminator", () => {
+	test("Identical symbols + terminator", () => {
 		const tree = makeSuffixTree("aaa$");
 		assertSuffixTree(tree, { a: { a: { a$: {}, $: {} }, $: {} }, $: {} });
 	}),
-	new Test("Repeated symbols", () => {
+	test("Repeated symbols", () => {
 		const tree = makeSuffixTree("abab");
 		assertSuffixTree(tree, { abab: {}, bab: {} });
 	}),
-	new Test("Repeated symbols + terminator", () => {
+	test("Repeated symbols + terminator", () => {
 		const tree = makeSuffixTree("abab$");
 		assertSuffixTree(tree, { ab: { ab$: {}, $: {} }, b: { ab$: {}, $: {} }, $: {} });
 	}),
-	new Test("Complex test", () => {
+	test("Complex test", () => {
 		const tree = makeSuffixTree("abcdefabxybcdmnabcdex$");
 		assertSuffixTree(tree, {
 			ab: { cde: { fabxybcdmnabcdex$: {}, x$: {} }, xybcdmnabcdex$: {} },
@@ -46,16 +47,16 @@ export default new TestSuite([
 			$: {}
 		});
 	}),
-	new Test("Palindrome", () => {
+	test("Palindrome", () => {
 		const tree = makeSuffixTree("racecar$");
 		assertSuffixTree(tree, { r: { acecar$: {}, $: {} }, a: { cecar$: {}, r$: {} }, c: { ecar$: {}, ar$: {} }, ecar$: {}, $: {} });
 	}),
-	new Test("Overlapping", () => {
+	test("Overlapping", () => {
 		const tree = makeSuffixTree("abcabcabcabcabcabc$");
 		const s = { abc: { abc: { abc: { abc: { abc$: {}, $: {} }, $: {} }, $: {} }, $: {} }, $: {} };
 		assertSuffixTree(tree, { abc: s, bc: s, c: s, $: {} });
 	}),
-	new Test("Repeated substring with variation", () => {
+	test("Repeated substring with variation", () => {
 		const tree = makeSuffixTree("abcdeabcdfabcg$");
 		assertSuffixTree(tree, {
 			abc: { d: { eabcdfabcg$: {}, fabcg$: {} }, g$: {} },
@@ -68,7 +69,7 @@ export default new TestSuite([
 			$: {},
 		});
 	}),
-	new Test("DNA sequence", () => {
+	test("DNA sequence", () => {
 		const tree = makeSuffixTree("ATCGTAGCTAGCTAGCGTAGCTA$");
 		assertSuffixTree(tree, {
 			A: { TCGTAGCTAGCTAGCGTAGCTA$: {}, GC: { TA: { GC: { TAGCGTAGCTA$: {}, GTAGCTA$: {} }, $: {} }, GTAGCTA$: {} }, $: {} },
@@ -78,7 +79,7 @@ export default new TestSuite([
 			$: {}
 		});
 	}),
-	new Test("Adding suffix to existing tree", () => {
+	test("Adding suffix to existing tree", () => {
 		const tree = makeSuffixTree("");
 		tree.add("abc".split(""));
 		tree.add("def".split(""));
@@ -92,7 +93,7 @@ export default new TestSuite([
 			fabc: {}
 		});
 	}),
-	new Test("Generalized suffix tree", () => {
+	test("Generalized suffix tree", () => {
 		const tree = makeSuffixTree("");
 		tree.add("abc_".split(""));
 		tree.add("defX".split(""));
@@ -109,7 +110,7 @@ export default new TestSuite([
 			$: {}
 		});
 	}),
-	new Test("Non string symbols", () => {
+	test("Non string symbols", () => {
 		const tree = makeSuffixTree([-1, 0, 1, 2]);
 		assertSuffixTree(tree, [
 			[[-1, 0, 1, 2], []],
@@ -118,7 +119,7 @@ export default new TestSuite([
 			[[2], []]
 		]);
 	}),
-	new Test("Mixed type symbols", () => {
+	test("Mixed type symbols", () => {
 		const tree = makeSuffixTree(["a", 1, "b", 2]);
 		assertSuffixTree(tree, [
 			[["a", 1, "b", 2], []],
@@ -127,7 +128,7 @@ export default new TestSuite([
 			[[2], []]
 		]);
 	}),
-]);
+]));
 
 function makeSuffixTree<T>(string: Iterable<T> = []) {
 	const tree = new SuffixTree<T>();
@@ -142,16 +143,16 @@ function assertSuffixTree(tree: SuffixTree<unknown>, expected: ExpectedNode, nod
 	const expectedNode = expected instanceof Array ? expected : Object.entries(expected);
 	const path = tree.getPath(node);
 	if (node.leaf) {
-		assertEquals(0, expectedNode.length);
+		assert.equal(0, expectedNode.length);
 	} else {
-		assertEquals(node.edges!.size, expectedNode.length);
+		assert.equal(node.edges!.size, expectedNode.length);
 		for (const [key, expectedEdge] of expectedNode) {
 			assert(node.edges!.has(key[0]));
 			const edge = node.edges!.get(key[0])!;
 			assertArrayEquals(tree.slice(edge.start, node.length), path);
-			assertEquals(Math.min(edge.length, tree.length - edge.start), node.length + key.length);
+			assert.equal(Math.min(edge.length, tree.length - edge.start), node.length + key.length);
 			for (let i = 0; i < key.length; i++) {
-				assertEquals(tree.at(edge.start + node.length + i), key[i]);
+				assert.equal(tree.at(edge.start + node.length + i), key[i]);
 			}
 			assertSuffixTree(tree, expectedEdge, edge);
 		}
@@ -161,12 +162,12 @@ function assertSuffixTree(tree: SuffixTree<unknown>, expected: ExpectedNode, nod
 function assertSuffixLink<T>(tree: SuffixTree<T>, node = tree.root) {
 	const path = tree.getPath(node);
 	if (node.root || node.leaf) {
-		assertEquals(node.suffixLink, null);
+		assert.equal(node.suffixLink, null);
 	} else if (node.internal) {
 		const point = tree.createRootPoint();
 		assert(tree.search(point, path.slice(1)));
-		assertEquals(point.length, point.node.length);
-		assertEquals(node.suffixLink, point.node);
+		assert.equal(point.length, point.node.length);
+		assert.equal(node.suffixLink, point.node);
 	} else {
 		assert(false);
 	}
@@ -174,5 +175,12 @@ function assertSuffixLink<T>(tree: SuffixTree<T>, node = tree.root) {
 		for (const key of node.edges!.keys()) {
 			assertSuffixLink(tree, node.edges!.get(key));
 		}
+	}
+}
+
+function assertArrayEquals(array: readonly unknown[], expectedArray: readonly unknown[]) {
+	assert.equal(array.length, expectedArray.length);
+	for (let i = 0; i < expectedArray.length; i++) {
+		assert.equal(array[i], expectedArray[i]);
 	}
 }
