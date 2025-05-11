@@ -177,11 +177,9 @@ export class Point<S> {
 			return true;
 		} else if (this.explicit) {
 			return this.#node.hasEdge(symbol);
-		} else if (this.implicit) {
+		} else {
 			const edge = this.getEdge();
 			return this.at(edge.start + this.#length) === symbol;
-		} else {
-			throw new Error("Invalid state.");
 		}
 	}
 
@@ -293,13 +291,11 @@ export class SuffixTree<S> {
 				this.addLeafEdge(point, point.node);
 				lastInternalNode?.setSuffixLink(point.node);
 				lastInternalNode = null;
-			} else if (point.implicit) {
+			} else {
 				const internalNode = this.splitEdge(point);
 				this.addLeafEdge(point, internalNode);
 				lastInternalNode?.setSuffixLink(internalNode);
 				lastInternalNode = internalNode;
-			} else {
-				throw new Error("Invalid state.");
 			}
 			point.followSuffixLink();
 		}
