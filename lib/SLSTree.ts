@@ -191,18 +191,6 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		return new SLSNode<T | N>(start, Infinity);
 	}
 
-	private splitEdgeSLS(point: Point<T | N>) {
-		if (!point.implicit)
-			throw new Error("Point not implicit.");
-		const edge = point.getEdge();
-		if (edge.length <= point.length)
-			throw new Error("Lesser length expected.");
-		const newNode = this.createInternalNode(edge.start, point.length);
-		newNode.setEdge(point.at(point.start + point.length), edge);  // using point.start rather than edge.start
-		point.node.replaceEdge(point.at(point.start + point.node.length), newNode);
-		return newNode;
-	}
-
 	public addRule(nonTerminal: N, expansion: readonly (T | N)[]) {
 		const start = this.length;
 		this.add(expansion);
@@ -332,18 +320,19 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		let lastInternalNode: SLSNode<T | N> | null = null;
 		const insertPoint = this.createRootPoint(start, occurrence - start);
 		while (insertPoint.start < occurrence) {
+			const newLeaf = this.createLeaf(insertPoint.start);
 			if (insertPoint.explicit) {
-				insertPoint.node.setEdge(nonTerminal, this.createLeaf(insertPoint.start));
+				insertPoint.node.setEdge(nonTerminal, newLeaf);
 				lastInternalNode?.setSuffixLink(insertPoint.node);
 				lastInternalNode = null;
 			} else {
 				if (insertPoint.hasEdge()) {
 					const insertNode = this.splitEdgeSLS(insertPoint);
-					insertNode.setEdge(nonTerminal, this.createLeaf(insertPoint.start));
+					insertNode.setEdge(nonTerminal, newLeaf);
 					lastInternalNode?.setSuffixLink(insertNode);
 					lastInternalNode = insertNode;
 				} else {
-					insertPoint.node.setEdge(insertPoint.at(insertPoint.start + insertPoint.node.length), this.createLeaf(insertPoint.start));
+					insertPoint.node.setEdge(insertPoint.at(insertPoint.start + insertPoint.node.length), newLeaf);
 					lastInternalNode?.setSuffixLink(insertPoint.node);
 					lastInternalNode = null;
 				}
@@ -357,5 +346,17 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 			this.markDead(pos);
 			this.symbols[pos] = pos == occurrence ? nonTerminal : dead as N;
 		}
+	}
+
+	private splitEdgeSLS(point: Point<T | N>) {
+		if (!point.implicit)
+			throw new Error("Point not implicit.");
+		const edge = point.getEdge();
+		if (edge.length <= point.length)
+			throw new Error("Lesser length expected.");
+		const newNode = this.createInternalNode(edge.start, point.length);
+		newNode.setEdge(point.at(point.start + point.length), edge);  // using point.start rather than edge.start
+		point.node.replaceEdge(point.at(point.start + point.node.length), newNode);
+		return newNode;
 	}
 }

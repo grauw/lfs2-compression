@@ -287,13 +287,14 @@ export class SuffixTree<S> {
 
 		// Create new interior nodes as needed
 		while (!point.test(symbol)) {
+			const newLeaf = this.createLeaf(point.start);
 			if (point.explicit) {
-				this.addLeafEdge(point, point.node);
+				point.node.setEdge(symbol, newLeaf);
 				lastInternalNode?.setSuffixLink(point.node);
 				lastInternalNode = null;
 			} else {
 				const internalNode = this.splitEdge(point);
-				this.addLeafEdge(point, internalNode);
+				internalNode.setEdge(symbol, newLeaf);
 				lastInternalNode?.setSuffixLink(internalNode);
 				lastInternalNode = internalNode;
 			}
@@ -316,11 +317,5 @@ export class SuffixTree<S> {
 		newNode.setEdge(point.at(edge.start + point.length), edge);
 		point.node.replaceEdge(point.at(point.start + point.node.length), newNode);
 		return newNode;
-	}
-
-	private addLeafEdge(point: Point<S>, node: Node<S>) {
-		const newLeaf = this.createLeaf(point.start);
-		node.setEdge(point.at(point.start + node.length), newLeaf);
-		return newLeaf;
 	}
 }
