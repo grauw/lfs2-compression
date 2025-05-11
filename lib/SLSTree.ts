@@ -194,7 +194,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 	public addRule(nonTerminal: N, expansion: readonly (T | N)[]) {
 		const start = this.length;
 		this.add(expansion);
-		this.add([Symbol() as N]);
+		this.add([Symbol(`$${this.rules.size}`) as N]);
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -233,7 +233,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		if (this.active.implicit) {
 			throw new Error("Active point is not explicit.");
 		}
-		this.addSymbol(this.active, Symbol() as N);
+		this.addSymbol(this.active, Symbol(`$${this.rules.size}`) as N);
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
