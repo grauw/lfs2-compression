@@ -216,6 +216,16 @@ export class Point<S> {
 	public deleteEdge() {
 		return this.#node.deleteEdge(this.at(this.#start + this.#node.length));
 	}
+
+	public insertEdge(node: Node<S>) {
+		if (!this.implicit)
+			throw new Error("Point not implicit.");
+		const edge = this.getEdge();
+		if (edge.length <= this.length)
+			throw new Error("Lesser length expected.");
+		node.setEdge(this.at(node.start + this.#length), edge);
+		this.#node.replaceEdge(this.at(this.#start + this.#node.length), node);
+	}
 }
 
 export class SuffixTree<S> {
@@ -293,7 +303,9 @@ export class SuffixTree<S> {
 				lastInternalNode?.setSuffixLink(point.node);
 				lastInternalNode = null;
 			} else {
-				const internalNode = this.splitEdge(point);
+				const edge = point.getEdge();
+				const internalNode = this.createInternalNode(edge.start, point.length);
+				point.insertEdge(internalNode);
 				internalNode.setEdge(symbol, newLeaf);
 				lastInternalNode?.setSuffixLink(internalNode);
 				lastInternalNode = internalNode;
@@ -305,17 +317,5 @@ export class SuffixTree<S> {
 
 		point.length++;
 		point.canonize();
-	}
-
-	private splitEdge(point: Point<S>) {
-		if (!point.implicit)
-			throw new Error("Point not implicit.");
-		const edge = point.getEdge();
-		if (edge.length <= point.length)
-			throw new Error("Lesser length expected.");
-		const newNode = this.createInternalNode(edge.start, point.length);
-		newNode.setEdge(point.at(edge.start + point.length), edge);
-		point.node.replaceEdge(point.at(point.start + point.node.length), newNode);
-		return newNode;
 	}
 }

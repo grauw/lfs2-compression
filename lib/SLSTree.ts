@@ -1,4 +1,4 @@
-import { SuffixTree, Node, Interval, Point } from "./SuffixTree.ts";
+import { Interval, Node, SuffixTree } from "./SuffixTree.ts";
 
 export const dead = Symbol("•");
 
@@ -341,7 +341,8 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 				lastInternalNode = null;
 			} else {
 				if (point.hasEdge()) {
-					const internalNode = this.splitEdgeSLS(point);
+					const internalNode = this.createInternalNode(point.start, point.length);  // using point.start rather than edge.start
+					point.insertEdge(internalNode);
 					internalNode.setEdge(nonTerminal, newLeaf);
 					lastInternalNode?.setSuffixLink(internalNode);
 					lastInternalNode = internalNode;
@@ -354,17 +355,5 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 			point.followSuffixLink();
 		}
 		lastInternalNode?.setSuffixLink(point.node);
-	}
-
-	private splitEdgeSLS(point: Point<T | N>) {
-		if (!point.implicit)
-			throw new Error("Point not implicit.");
-		const edge = point.getEdge();
-		if (edge.length <= point.length)
-			throw new Error("Lesser length expected.");
-		const newNode = this.createInternalNode(edge.start, point.length);
-		newNode.setEdge(point.at(point.start + point.length), edge);  // using point.start rather than edge.start
-		point.node.replaceEdge(point.at(point.start + point.node.length), newNode);
-		return newNode;
 	}
 }
