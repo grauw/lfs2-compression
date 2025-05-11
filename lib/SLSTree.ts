@@ -309,11 +309,11 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 
 		// delete positions start .. end
 		const referencePoint = this.createRootPoint(start, length);
-		for (let pos = start; pos < end; pos++) {
+		while (referencePoint.start < end) {
 			if (referencePoint.hasEdge()) {
 				const referenceNode = referencePoint.getEdge() as SLSNode<T | N>;
 				referenceNode.checkReferenceNode(length);
-				referenceNode.maintainArithmeticProgression(pos, end - pos);
+				referenceNode.maintainArithmeticProgression(referencePoint.start, end - referencePoint.start);
 				referenceNode.checkReferenceNode(length);
 				if (referenceNode.cardinality == 0) {
 					const deletedEdge = referencePoint.deleteEdge();
@@ -325,32 +325,29 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 			if (referencePoint.end < this.length) {
 				referencePoint.length++;
 			}
-			if (pos < end - 1) {
-				referencePoint.followSuffixLink();
-			}
+			referencePoint.followSuffixLink();
 		}
 
 		// insert positions start .. occurrence
 		let lastInternalNode: SLSNode<T | N> | null = null;
 		const insertPoint = this.createRootPoint(start, occurrence - start);
-		for (let pos = start; pos < occurrence; pos++) {
+		while (insertPoint.start < occurrence) {
 			if (insertPoint.explicit) {
-				insertPoint.node.setEdge(nonTerminal, this.createLeaf(pos));
+				insertPoint.node.setEdge(nonTerminal, this.createLeaf(insertPoint.start));
 				lastInternalNode?.setSuffixLink(insertPoint.node);
 				lastInternalNode = null;
 			} else {
 				if (insertPoint.hasEdge()) {
 					const insertNode = this.splitEdgeSLS(insertPoint);
-					insertNode.setEdge(nonTerminal, this.createLeaf(pos));
+					insertNode.setEdge(nonTerminal, this.createLeaf(insertPoint.start));
 					lastInternalNode?.setSuffixLink(insertNode);
 					lastInternalNode = insertNode;
 				} else {
-					insertPoint.node.setEdge(insertPoint.at(pos + insertPoint.node.length), this.createLeaf(pos));
+					insertPoint.node.setEdge(insertPoint.at(insertPoint.start + insertPoint.node.length), this.createLeaf(insertPoint.start));
 					lastInternalNode?.setSuffixLink(insertPoint.node);
 					lastInternalNode = null;
 				}
 			}
-
 			insertPoint.followSuffixLink();
 		}
 		lastInternalNode?.setSuffixLink(insertPoint.node);
