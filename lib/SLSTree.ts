@@ -296,56 +296,64 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		const end = occurrence + length;
 
 		// delete positions start .. end
-		const referencePoint = this.createRootPoint(start, length);
-		while (referencePoint.start < end) {
-			if (referencePoint.hasEdge()) {
-				const referenceNode = referencePoint.getEdge() as SLSNode<T | N>;
-				referenceNode.checkReferenceNode(length);
-				referenceNode.maintainArithmeticProgression(referencePoint.start, end - referencePoint.start);
-				referenceNode.checkReferenceNode(length);
-				if (referenceNode.cardinality == 0) {
-					const deletedEdge = referencePoint.deleteEdge();
-					if (deletedEdge != referenceNode) {
-						throw new Error("Did not delete the reference node.");
-					}
-				}
-			}
-			if (referencePoint.end < this.length) {
-				referencePoint.length++;
-			}
-			referencePoint.followSuffixLink();
-		}
+		this.deleteOccurrence(start, length, end);
 
 		// insert positions start .. occurrence
-		let lastInternalNode: SLSNode<T | N> | null = null;
-		const insertPoint = this.createRootPoint(start, occurrence - start);
-		while (insertPoint.start < occurrence) {
-			const newLeaf = this.createLeaf(insertPoint.start);
-			if (insertPoint.explicit) {
-				insertPoint.node.setEdge(nonTerminal, newLeaf);
-				lastInternalNode?.setSuffixLink(insertPoint.node);
-				lastInternalNode = null;
-			} else {
-				if (insertPoint.hasEdge()) {
-					const insertNode = this.splitEdgeSLS(insertPoint);
-					insertNode.setEdge(nonTerminal, newLeaf);
-					lastInternalNode?.setSuffixLink(insertNode);
-					lastInternalNode = insertNode;
-				} else {
-					insertPoint.node.setEdge(insertPoint.at(insertPoint.start + insertPoint.node.length), newLeaf);
-					lastInternalNode?.setSuffixLink(insertPoint.node);
-					lastInternalNode = null;
-				}
-			}
-			insertPoint.followSuffixLink();
-		}
-		lastInternalNode?.setSuffixLink(insertPoint.node);
+		this.insertSubstitution(start, occurrence - start, occurrence, nonTerminal);
 
 		// substitute symbols occurrence .. end
 		for (let pos = occurrence; pos < end; pos++) {
 			this.markDead(pos);
 			this.symbols[pos] = pos == occurrence ? nonTerminal : dead as N;
 		}
+	}
+
+	protected deleteOccurrence(start: number, length: number, end: number) {
+		const point = this.createRootPoint(start, length);
+		while (point.start < end) {
+			if (point.hasEdge()) {
+				const referenceNode = point.getEdge() as SLSNode<T | N>;
+				referenceNode.checkReferenceNode(length);
+				referenceNode.maintainArithmeticProgression(point.start, end - point.start);
+				referenceNode.checkReferenceNode(length);
+				if (referenceNode.cardinality == 0) {
+					const deletedEdge = point.deleteEdge();
+					if (deletedEdge != referenceNode) {
+						throw new Error("Did not delete the reference node.");
+					}
+				}
+			}
+			if (point.end < this.length) {
+				point.length++;
+			}
+			point.followSuffixLink();
+		}
+	}
+
+	protected insertSubstitution(start: number, length: number, end: number, nonTerminal: N) {
+		let lastInternalNode: SLSNode<T | N> | null = null;
+		const point = this.createRootPoint(start, length);
+		while (point.start < end) {
+			const newLeaf = this.createLeaf(point.start);
+			if (point.explicit) {
+				point.node.setEdge(nonTerminal, newLeaf);
+				lastInternalNode?.setSuffixLink(point.node);
+				lastInternalNode = null;
+			} else {
+				if (point.hasEdge()) {
+					const internalNode = this.splitEdgeSLS(point);
+					internalNode.setEdge(nonTerminal, newLeaf);
+					lastInternalNode?.setSuffixLink(internalNode);
+					lastInternalNode = internalNode;
+				} else {
+					point.node.setEdge(point.at(point.start + point.node.length), newLeaf);
+					lastInternalNode?.setSuffixLink(point.node);
+					lastInternalNode = null;
+				}
+			}
+			point.followSuffixLink();
+		}
+		lastInternalNode?.setSuffixLink(point.node);
 	}
 
 	private splitEdgeSLS(point: Point<T | N>) {
