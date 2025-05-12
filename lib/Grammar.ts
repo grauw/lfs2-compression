@@ -25,13 +25,8 @@ export type Rules<T, N> = ReadonlyMap<N, Expansion<T, N>>;
  * @typeParam T Terminal symbols type.
  * @typeParam N Non-terminal symbols type.
  */
-export class Grammar<T, N = symbol> implements Rules<T, N> {
+export class Grammar<T, N> implements Rules<T, N> {
 	public readonly rules: Rules<T, N>;
-
-	/**
-	 * Default start symbol.
-	 */
-	public static readonly start: unique symbol = Symbol("S");
 
 	/**
 	 * Construct a grammar given a map of production rules. The expansions must be arrays.
@@ -133,28 +128,28 @@ export class Grammar<T, N = symbol> implements Rules<T, N> {
 
 	/**
 	 * Get an iterable which yields terminals by traversing the grammar.
-	 * @param start Start symbol. Defaults to {@link Grammar.start}.
+	 * @param start Start symbol.
 	 * @returns Terminal iterable.
 	 */
-	public terminals(start: N = Grammar.start as N): TerminalsIterable<T, N> {
+	public terminals(start: N): TerminalsIterable<T, N> {
 		return new TerminalsIterable<T, N>(this.rules, start);
 	}
 
 	/**
 	 * Get an iterable which yields non-terminals in pre-order by traversing the grammar.
-	 * @param start Start symbol. Defaults to {@link Grammar.start}.
+	 * @param start Start symbol.
 	 * @returns Non-terminal iterable.
 	 */
-	public preorder(start: N = Grammar.start as N): PreorderIterable<T, N> {
+	public preorder(start: N): PreorderIterable<T, N> {
 		return new PreorderIterable<T, N>(this.rules, start);
 	}
 
 	/**
 	 * Get an iterable which yields non-terminals in post-order by traversing the grammar.
-	 * @param start Start symbol. Defaults to {@link Grammar.start}.
+	 * @param start Start symbol.
 	 * @returns Non-terminal iterable.
 	 */
-	public postorder(start: N = Grammar.start as N): PostorderIterable<T, N> {
+	public postorder(start: N): PostorderIterable<T, N> {
 		return new PostorderIterable<T, N>(this.rules, start);
 	}
 
@@ -353,10 +348,10 @@ export class Grammar<T, N = symbol> implements Rules<T, N> {
 	/**
 	 * Inline production rules into their parent based on a predicate.
 	 * @param predicate Predicate receiving the rule non-terminal and expansion.
-	 * @param start Start symbol. Defaults to {@link Grammar.start}.
+	 * @param start Start symbol.
 	 * @returns Inlined grammar.
 	 */
-	public inline(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean, start: N = Grammar.start as N): Grammar<T, N> {
+	public inline(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean, start: N): Grammar<T, N> {
 		const rules = new Map<N, Expansion<T, N>>();
 		const substitutions = new Map<T | N, Expansion<T, N>>();
 		const postorder = this.postorder(start);
@@ -416,10 +411,10 @@ export class Grammar<T, N = symbol> implements Rules<T, N> {
 
 	/**
 	 * Get the grammar containing only production rules reachable from the given set of start symbols.
-	 * @param startSymbols Set of start symbols. Defaults to {@link Grammar.start}.
+	 * @param startSymbols Set of start symbols.
 	 * @returns Grammar without unreachable rules.
 	 */
-	public getReachableRules(startSymbols: Iterable<N> = new Set([Grammar.start]) as Set<N>): Grammar<T, N> {
+	public getReachableRules(startSymbols: Iterable<N>): Grammar<T, N> {
 		const rules = new Map<N, Expansion<T, N>>();
 		const visitRec = (symbols: Iterable<T | N>) => {
 			for (const symbol of symbols) {
@@ -467,10 +462,10 @@ export class Grammar<T, N = symbol> implements Rules<T, N> {
 
 	/**
 	 * Get the set of non-terminals which recur.
-	 * @param start Start symbol. Defaults to {@link Grammar.start}.
+	 * @param start Start symbol.
 	 * @returns Recursive non-terminals.
 	 */
-	public getRecursiveRules(start: N = Grammar.start as N): Set<N> {
+	public getRecursiveRules(start: N): Set<N> {
 		const recursive = new Set<N>();
 		const findRecursiveRec = (nonTerminal: N, parents: Set<N>) => {
 			if (parents.has(nonTerminal)) {
@@ -536,7 +531,7 @@ abstract class GrammarIterableBase<T, N, Y> implements Iterable<Y, void, unknown
 	}
 }
 
-export class TerminalsIterable<T, N = symbol> extends GrammarIterableBase<T, N, T | N> {
+export class TerminalsIterable<T, N> extends GrammarIterableBase<T, N, T | N> {
 	public *[Symbol.iterator](): Generator<T | N, void, unknown> {
 		while (true) {
 			if (this.index < this.expansion.length) {
@@ -556,7 +551,7 @@ export class TerminalsIterable<T, N = symbol> extends GrammarIterableBase<T, N, 
 	}
 }
 
-export class PreorderIterable<T, N = symbol> extends GrammarIterableBase<T, N, N> {
+export class PreorderIterable<T, N> extends GrammarIterableBase<T, N, N> {
 	public *[Symbol.iterator](): Generator<N, void, unknown> {
 		yield this.nonTerminal;
 		while (true) {
@@ -576,7 +571,7 @@ export class PreorderIterable<T, N = symbol> extends GrammarIterableBase<T, N, N
 	}
 }
 
-export class PostorderIterable<T, N = symbol> extends GrammarIterableBase<T, N, N> {
+export class PostorderIterable<T, N> extends GrammarIterableBase<T, N, N> {
 	public *[Symbol.iterator](): Generator<N, void, unknown> {
 		while (true) {
 			if (this.index < this.expansion.length) {

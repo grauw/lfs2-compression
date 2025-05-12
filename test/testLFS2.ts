@@ -3,91 +3,93 @@ import assert from "node:assert/strict";
 import { suite, test, type TestContext } from "node:test";
 import { Grammar } from "../lib/Grammar.ts";
 
+const start = Symbol("S");
+
 await suite("LFS2 compression", async () => void await Promise.all([
 	test("Simple string", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "abcababc".split("")]]));
+		const grammar = new Grammar(new Map([[start, "abcababc".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 7);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Longer string", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "bananasbanananananananananabananas".split("")]]));
+		const grammar = new Grammar(new Map([[start, "bananasbanananananananananabananas".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 6);
 		assert.equal(compressedGrammar.getSize(), 17);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Complex test", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "abcdefabxybcdmnabcdex".split("")]]));
+		const grammar = new Grammar(new Map([[start, "abcdefabxybcdmnabcdex".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 17);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Palindrome", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "racecar".split("")]]));
+		const grammar = new Grammar(new Map([[start, "racecar".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 1);
 		assert.equal(compressedGrammar.getSize(), 7);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Overlapping", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "abcabcabcabcabcabc".split("")]]));
+		const grammar = new Grammar(new Map([[start, "abcabcabcabcabcabc".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 8);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Repeated substring with variation", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "abcdeabcdfabcg".split("")]]));
+		const grammar = new Grammar(new Map([[start, "abcdeabcdfabcg".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 11);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("DNA sequence", () => {
-		const grammar = new Grammar(new Map([[Grammar.start, "ATCGTAGCTAGCTAGCGTAGCTA".split("")]]));
+		const grammar = new Grammar(new Map([[start, "ATCGTAGCTAGCTAGCGTAGCTA".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 4);
 		assert.equal(compressedGrammar.getSize(), 15);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Lorem ipsum", () => {
 		const loremIpsum = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.".split("");
-		const grammar = new Grammar(new Map([[Grammar.start, loremIpsum]]));
+		const grammar = new Grammar(new Map([[start, loremIpsum]]));
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 64);
 		assert.equal(compressedGrammar.getSize(), 354);
 
-		assertArrayEquals([...compressedGrammar.terminals()], loremIpsum);
+		assertArrayEquals([...compressedGrammar.terminals(start)], loremIpsum);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Overlapping (2 rules)", () => {
 		const grammar = new Grammar(new Map<symbol | string, string[]>([
-			[Grammar.start, "adeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmX".split("")],
+			[start, "adeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmX".split("")],
 			["X", "abcadeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmnjkahiafgadeabcadeafgahiajkalm".split("")]
 		]));
 		const compressedGrammar = grammar.compress(Symbol);
@@ -95,7 +97,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 10);
 		assert.equal(compressedGrammar.getSize(), 36);
 
-		assertArrayEquals([...compressedGrammar.terminals()], [...grammar.terminals()]);
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
 
@@ -272,13 +274,13 @@ await suite("LFS2 compression", async () => void await Promise.all([
 
 async function assertLFSCompression(path: string, t: TestContext) {
 	const data = [...await fs.promises.readFile(path)];
-	const grammar = new Grammar(new Map([[Grammar.start, data]]));
+	const grammar = new Grammar(new Map([[start, data]]));
 	const compressedGrammar = grammar.compress(Symbol);
 
-	t.diagnostic(`Compression: ${grammar.getRuleCount()} => ${compressedGrammar.getRuleCount()} rules, max depth: ${getMaxDepth(compressedGrammar)}`);
+	t.diagnostic(`Compression: ${grammar.getRuleCount()} => ${compressedGrammar.getRuleCount()} rules, max depth: ${getMaxDepth(compressedGrammar, start)}`);
 	t.diagnostic(`Compression: ${grammar.getSize()} => ${compressedGrammar.getSize()} symbols (${(compressedGrammar.getSize() / grammar.getSize()).toFixed(2)})`);
 
-	assertArrayEquals([...compressedGrammar.terminals()], data);
+	assertArrayEquals([...compressedGrammar.terminals(start)], data);
 	assertLongestFirst(compressedGrammar);
 
 	return compressedGrammar;
@@ -313,18 +315,18 @@ function getDeepSize<T, N>(rules: ReadonlyMap<N, readonly (T | N)[]>, symbol: N,
 
 /**
  * Reduce (fold) the grammar in a top-left fashion.
+ * @param grammar The grammar.
+ * @param start Start symbol.
  * @param combineDepth Depth-wise combinator function.
  * @param accuDepth Initial depth-wise accumulator.
  * @param combineBreadth Breadth-wise combinator function.
  * @param accuBreadth Initial breadth-wise accumulator.
- * @param start Start symbol. Defaults to {@link Grammar.start}.
  * @returns The folded reduction.
  */
 function reduceTopLeft<T, N, A>(
-	grammar: Grammar<T, N>,
+	grammar: Grammar<T, N>, start: N,
 	combineDepth: (accumulator: A, symbol: T | N) => A, accuDepth: A,
 	combineBreadth: (accumulator: A, depth: A) => A, accuBreadth: A,
-	start: N = Grammar.start as N
 ) {
 	type ReduceBreadth = (reduceDepth: ReduceDepth, accumulator: A, symbols: readonly (T | N)[]) => A;
 	type ReduceDepth = (reduceBreadth: ReduceBreadth, accumulator: A, symbol: T | N) => A;
@@ -356,8 +358,8 @@ function reduceTopLeft<T, N, A>(
 	return reduceTop(reduceLeft, accuDepth, start);
 }
 
-function getMaxDepth<T, N>(grammar: Grammar<T, N>) {
-	return reduceTopLeft(grammar,
+function getMaxDepth<T, N>(grammar: Grammar<T, N>, start: N) {
+	return reduceTopLeft(grammar, start,
 		(accumulator, symbol) => accumulator + 1, 0,
 		(accumulator, depth) => Math.max(accumulator, depth), -Infinity,
 	);

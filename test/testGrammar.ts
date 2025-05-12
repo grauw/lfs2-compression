@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { Grammar } from "../lib/Grammar.ts";
 
+const start = Symbol("S");
+
 await suite("Grammar", async () => void await Promise.all([
 	test("Empty grammar", () => {
 		const grammar = new Grammar();
@@ -9,7 +11,7 @@ await suite("Grammar", async () => void await Promise.all([
 		assert.equal(grammar.getSize(), 0);
 	}),
 	test("Single", () => {
-		const grammar = new Grammar([[Grammar.start, ["b", "a", "n", "a", "n", "a"]]]);
+		const grammar = new Grammar([[start, ["b", "a", "n", "a", "n", "a"]]]);
 		assert.equal(grammar.getRuleCount(), 1);
 		assert.equal(grammar.getSize(), 6);
 	}),
@@ -25,8 +27,8 @@ await suite("Grammar", async () => void await Promise.all([
 	}),
 	test("terminals", () => {
 		const input = "banana".split("");
-		const grammar = new Grammar([[Grammar.start, input]]);
-		assertArrayEquals([...grammar.terminals()], input);
+		const grammar = new Grammar([[start, input]]);
+		assertArrayEquals([...grammar.terminals(start)], input);
 	}),
 	test("preorder", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];

@@ -20,15 +20,15 @@ developed as an approximation. Of these, LFS2 is one which runs in O(n) time.
 
 Input:
 
-    new Grammar([[Grammar.start, 'abcababc'.split('')]]).compress();
+    new Grammar([[Symbol("S"), "abcababc".split("")]]).compress(Symbol);
 
 Output:
 
     Grammar {
       rules: Map(3) {
         Symbol(S) => [ Symbol(1), Symbol(2), Symbol(1) ],
-        Symbol(1) => [ Symbol(2), 'c' ],
-        Symbol(2) => [ 'a', 'b' ]
+        Symbol(1) => [ Symbol(2), "c" ],
+        Symbol(2) => [ "a", "b" ]
       }
     }
 
