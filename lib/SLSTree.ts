@@ -172,7 +172,6 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 	}
 
 	protected override extendLeafs(symbol: T | N | symbol) {
-		this.internalNodeBins.push([]);
 		this.alive.push(true);
 		super.extendLeafs(symbol);
 	}
@@ -183,6 +182,9 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 
 	protected override createInternalNode(start: number, length: number) {
 		const node = new SLSNode<T | N | symbol>(start, length);
+		while (this.internalNodeBins.length <= node.length) {
+			this.internalNodeBins.push([]);
+		}
 		this.internalNodeBins[node.length].push(node);
 		return node;
 	}
