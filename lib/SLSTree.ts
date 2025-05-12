@@ -210,12 +210,8 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 		return rules;
 	}
 
-	protected addSubstitution(nonTerminal: N, expansion: readonly (T | N)[]) {
-		const start = this.length;
-		for (const symbol of expansion) {
-			this.extendLeafs(symbol);
-		}
-		this.active.length = expansion.length;
+	protected addSubstitution(interval: Interval) {
+		this.active.length = interval.length;
 		this.active.canonize();
 		if (this.active.implicit) {
 			throw new Error("Active point is not explicit.");
@@ -224,8 +220,6 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
-		this.rules.set(nonTerminal, new Interval(start, expansion.length));
-		return nonTerminal;
 	}
 
 	public compress(createNonTerminal: (count: number) => N, minimumLength = 2) {
@@ -241,7 +235,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 					if (this.root.hasEdge(nonTerminal)) {
 						throw new Error("New non-terminal is not unique.");
 					}
-					let path: readonly (T | N)[];
+					let interval: Interval;
 					let occurrenceCount = 0;
 					for (const edge of node.edges!.values() as MapIterator<SLSNode<T | N | symbol>>) {
 						edge.checkReferenceNode(length);
@@ -250,7 +244,10 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 								const occurrence = edge.minimum;
 								occurrenceCount++;
 								if (occurrenceCount == 1) {
-									path = this.slice(occurrence, length) as (T | N)[];
+									interval = new Interval(this.length, length);
+									for (let position = occurrence; position < occurrence + length; position++) {
+										this.extendLeafs(this.at(position));
+									}
 								}
 								this.substituteOccurrence(occurrence, length, nonTerminal);
 							}
@@ -263,7 +260,8 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 						throw new Error("Less than 2 occurrences.");
 					}
 	
-					this.addSubstitution(nonTerminal, path!);
+					this.addSubstitution(interval!);
+					this.rules.set(nonTerminal, interval!);
 				}
 			}
 			for (const node of bin) {
@@ -313,7 +311,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 					}
 				}
 			}
-			if (point.end < this.length) {
+			if (point.end < this.active.end) {
 				point.length++;
 			}
 			point.followSuffixLink();
