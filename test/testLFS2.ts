@@ -6,7 +6,7 @@ import { Grammar } from "../lib/Grammar.ts";
 await suite("LFS2 compression", async () => void await Promise.all([
 	test("Simple string", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "abcababc".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 7);
@@ -16,7 +16,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	}),
 	test("Longer string", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "bananasbanananananananananabananas".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 6);
 		assert.equal(compressedGrammar.getSize(), 17);
@@ -26,7 +26,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	}),
 	test("Complex test", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "abcdefabxybcdmnabcdex".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 17);
@@ -36,7 +36,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	}),
 	test("Palindrome", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "racecar".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 1);
 		assert.equal(compressedGrammar.getSize(), 7);
@@ -46,7 +46,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	}),
 	test("Overlapping", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "abcabcabcabcabcabc".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 8);
@@ -56,7 +56,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	}),
 	test("Repeated substring with variation", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "abcdeabcdfabcg".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 11);
@@ -66,7 +66,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	}),
 	test("DNA sequence", () => {
 		const grammar = new Grammar(new Map([[Grammar.start, "ATCGTAGCTAGCTAGCGTAGCTA".split("")]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 4);
 		assert.equal(compressedGrammar.getSize(), 15);
@@ -77,7 +77,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	test("Lorem ipsum", () => {
 		const loremIpsum = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.".split("");
 		const grammar = new Grammar(new Map([[Grammar.start, loremIpsum]]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 64);
 		assert.equal(compressedGrammar.getSize(), 354);
@@ -90,7 +90,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 			[Grammar.start, "adeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmX".split("")],
 			["X", "abcadeafgahiajkalmnjkahiafgadeabcadeafgahiajkalmnjkahiafgadeabcadeafgahiajkalm".split("")]
 		]));
-		const compressedGrammar = grammar.compress();
+		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 10);
 		assert.equal(compressedGrammar.getSize(), 36);
@@ -273,7 +273,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 async function assertLFSCompression(path: string, t: TestContext) {
 	const data = [...await fs.promises.readFile(path)];
 	const grammar = new Grammar(new Map([[Grammar.start, data]]));
-	const compressedGrammar = grammar.compress();
+	const compressedGrammar = grammar.compress(Symbol);
 
 	t.diagnostic(`Compression: ${grammar.getRuleCount()} => ${compressedGrammar.getRuleCount()} rules, max depth: ${getMaxDepth(compressedGrammar)}`);
 	t.diagnostic(`Compression: ${grammar.getSize()} => ${compressedGrammar.getSize()} symbols (${(compressedGrammar.getSize() / grammar.getSize()).toFixed(2)})`);

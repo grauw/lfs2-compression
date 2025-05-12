@@ -144,9 +144,9 @@ export class SLSNode<S> extends Node<S> {
 	}
 }
 
-export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
+export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 	protected readonly rules: Map<N, Interval>;
-	protected readonly internalNodeBins: SLSNode<T | N>[][];
+	protected readonly internalNodeBins: SLSNode<T | N | symbol>[][];
 	protected readonly alive: boolean[];
 
 	public constructor() {
@@ -171,30 +171,30 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		this.alive[start] = false;
 	}
 
-	protected override extendLeafs(symbol: T | N) {
+	protected override extendLeafs(symbol: T | N | symbol) {
 		this.internalNodeBins.push([]);
 		this.alive.push(true);
 		super.extendLeafs(symbol);
 	}
 
 	protected override createRoot() {
-		return new SLSNode<T | N>(0, 0);
+		return new SLSNode<T | N | symbol>(0, 0);
 	}
 
 	protected override createInternalNode(start: number, length: number) {
-		const node = new SLSNode<T | N>(start, length);
+		const node = new SLSNode<T | N | symbol>(start, length);
 		this.internalNodeBins[node.length].push(node);
 		return node;
 	}
 
 	protected override createLeaf(start: number) {
-		return new SLSNode<T | N>(start, Infinity);
+		return new SLSNode<T | N | symbol>(start, Infinity);
 	}
 
 	public addRule(nonTerminal: N, expansion: readonly (T | N)[]) {
 		const start = this.length;
 		this.add(expansion);
-		this.add([Symbol(`$${this.rules.size}`) as N]);
+		this.add([Symbol(`$${this.rules.size}`)]);
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -218,7 +218,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 	public getRules() {
 		const rules = new Map<N, (T | N)[]>();
 		for (const [nonTerminal, interval] of this.rules) {
-			rules.set(nonTerminal, this.getPath(interval).filter(symbol => symbol != dead));
+			rules.set(nonTerminal, this.getPath(interval).filter(symbol => symbol != dead) as (T | N)[]);
 		}
 		return rules;
 	}
@@ -233,7 +233,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		if (this.active.implicit) {
 			throw new Error("Active point is not explicit.");
 		}
-		this.addSymbol(this.active, Symbol(`$${this.rules.size}`) as N);
+		this.addSymbol(this.active, Symbol(`$${this.rules.size}`));
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -241,7 +241,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		return nonTerminal;
 	}
 
-	public compress(minimumLength = 2, createNonTerminal: (count: number) => N = Symbol as unknown as (count: number) => N) {
+	public compress(createNonTerminal: (count: number) => N, minimumLength = 2) {
 		if (!Number.isInteger(minimumLength) || minimumLength < 1) {
 			throw new Error("Minimum length not a positive integer.");
 		}
@@ -256,14 +256,14 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 					}
 					let path: readonly (T | N)[];
 					let occurrenceCount = 0;
-					for (const edge of node.edges!.values() as MapIterator<SLSNode<T | N>>) {
+					for (const edge of node.edges!.values() as MapIterator<SLSNode<T | N | symbol>>) {
 						edge.checkReferenceNode(length);
 						for (let i = 0; i < 2; i++) {
 							if (edge.cardinality > 0) {
 								const occurrence = edge.minimum;
 								occurrenceCount++;
 								if (occurrenceCount == 1) {
-									path = this.slice(occurrence, length);
+									path = this.slice(occurrence, length) as (T | N)[];
 								}
 								this.substituteOccurrence(occurrence, length, nonTerminal);
 							}
@@ -304,7 +304,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		// substitute symbols occurrence .. end
 		for (let pos = occurrence; pos < end; pos++) {
 			this.markDead(pos);
-			this.symbols[pos] = pos == occurrence ? nonTerminal : dead as N;
+			this.symbols[pos] = pos == occurrence ? nonTerminal : dead;
 		}
 	}
 
@@ -312,7 +312,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 		const point = this.createRootPoint(start, length);
 		while (point.start < end) {
 			if (point.hasEdge()) {
-				const referenceNode = point.getEdge() as SLSNode<T | N>;
+				const referenceNode = point.getEdge() as SLSNode<T | N | symbol>;
 				referenceNode.checkReferenceNode(length);
 				referenceNode.maintainArithmeticProgression(point.start, end - point.start);
 				referenceNode.checkReferenceNode(length);
@@ -331,7 +331,7 @@ export class SLSTree<T, N = symbol> extends SuffixTree<T | N> {
 	}
 
 	protected insertSubstitution(start: number, length: number, end: number, nonTerminal: N) {
-		let lastInternalNode: SLSNode<T | N> | null = null;
+		let lastInternalNode: SLSNode<T | N | symbol> | null = null;
 		const point = this.createRootPoint(start, length);
 		while (point.start < end) {
 			const newLeaf = this.createLeaf(point.start);

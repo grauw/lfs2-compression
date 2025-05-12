@@ -3,11 +3,9 @@ import { SLSTree } from "./SLSTree.ts";
 /**
  * Configuration options for LFS2 grammar compression.
  */
-export type CompressOptions<N = symbol> = {
+export type CompressOptions = {
 	/** Minimum length to compress to, no less than 1. Defaults to 2. */
 	minimumLength?: number;
-	/** Function to generate a new non-terminal. Defaults to creating symbols. */
-	createNonTerminal?: (count: number) => N;
 };
 
 export type Expansion<T, N> = readonly (T | N)[];
@@ -341,13 +339,14 @@ export class Grammar<T, N = symbol> implements Rules<T, N> {
 	 *
 	 * This process can also be referred to as “outlining”.
 	 *
+	 * @param createNonTerminal Function to generate a new non-terminal.
 	 * @param options Compression options.
 	 * @returns Compressed grammar.
 	 */
-	public compress(options?: CompressOptions<N>): Grammar<T, N> {
+	public compress(createNonTerminal: (count: number) => N, options?: CompressOptions): Grammar<T, N> {
 		const tree = new SLSTree<T, N>();
 		tree.addRules(this.rules);
-		tree.compress(options?.minimumLength, options?.createNonTerminal);
+		tree.compress(createNonTerminal, options?.minimumLength);
 		return new Grammar(tree.getRules());
 	}
 
