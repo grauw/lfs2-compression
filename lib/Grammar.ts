@@ -6,6 +6,8 @@ import { SLSTree } from "./SLSTree.ts";
 export type CompressOptions = {
 	/** Minimum length to compress to, no less than 1. Defaults to 2. */
 	minimumLength?: number;
+	/** Recursive compression. Defaults to true. */
+	recursive?: boolean;
 };
 
 export type Expansion<T, N> = readonly (T | N)[];
@@ -341,7 +343,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	public compress(createNonTerminal: (count: number) => N, options?: CompressOptions): Grammar<T, N> {
 		const tree = new SLSTree<T, N>();
 		tree.addRules(this.rules);
-		tree.compress(createNonTerminal, options?.minimumLength);
+		tree.compress(createNonTerminal, options?.minimumLength, options?.recursive);
 		return new Grammar(tree.getRules());
 	}
 

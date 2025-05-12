@@ -222,7 +222,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 		}
 	}
 
-	public compress(createNonTerminal: (count: number) => N, minimumLength = 2) {
+	public compress(createNonTerminal: (count: number) => N, minimumLength = 2, recursive = true) {
 		if (!Number.isInteger(minimumLength) || minimumLength < 1) {
 			throw new Error("Minimum length not a positive integer.");
 		}
@@ -259,8 +259,10 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 					if (occurrenceCount < 2) {
 						throw new Error("Less than 2 occurrences.");
 					}
-	
-					this.addSubstitution(interval!);
+
+					if (recursive) {
+						this.addSubstitution(interval!);
+					}
 					this.rules.set(nonTerminal, interval!);
 				}
 			}

@@ -26,6 +26,16 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
 		assertLongestFirst(compressedGrammar);
 	}),
+	test("Non recursive", () => {
+		const grammar = new Grammar(new Map([[start, "bananasbanananananananananabananas".split("")]]));
+		const compressedGrammar = grammar.compress(Symbol, { recursive: false });
+
+		assert.equal(compressedGrammar.getRuleCount(), 3);
+		assert.equal(compressedGrammar.getSize(), 22);
+
+		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertLongestFirst(compressedGrammar);
+	}),
 	test("Complex test", () => {
 		const grammar = new Grammar(new Map([[start, "abcdefabxybcdmnabcdex".split("")]]));
 		const compressedGrammar = grammar.compress(Symbol);
