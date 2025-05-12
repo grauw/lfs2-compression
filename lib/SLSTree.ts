@@ -156,21 +156,6 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 		this.alive = [];
 	}
 
-	protected isAlive(start: number) {
-		return start >= 0 && start < this.alive.length && this.alive[start];
-	}
-
-	protected isDead(start: number) {
-		return !this.isAlive(start);
-	}
-
-	protected markDead(start: number) {
-		if (this.isDead(start)) {
-			throw new Error("Suffix is already dead.");
-		}
-		this.alive[start] = false;
-	}
-
 	protected override extendLeafs(symbol: T | N | symbol) {
 		this.alive.push(true);
 		super.extendLeafs(symbol);
@@ -289,7 +274,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 
 	protected substituteOccurrence(occurrence: number, length: number, nonTerminal: N) {
 		let start = occurrence - length;
-		while (this.isDead(start)) {  // skip past dead area
+		while (!this.alive[start]) {  // skip past dead area
 			if (start > occurrence) {
 				throw new Error("Occurrence is dead.");
 			}
@@ -305,7 +290,10 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 
 		// substitute symbols occurrence .. end
 		for (let pos = occurrence; pos < end; pos++) {
-			this.markDead(pos);
+			if (!this.alive[pos]) {
+				throw new Error("Suffix is already dead.");
+			}
+			this.alive[pos] = false;
 			this.symbols[pos] = pos == occurrence ? nonTerminal : dead;
 		}
 	}
