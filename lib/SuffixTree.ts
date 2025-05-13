@@ -206,6 +206,8 @@ export class Point<S> {
 	}
 
 	public get edgeSymbol() {
+		if (!this.implicit)
+			throw new Error("Point not implicit.");
 		return this.at(this.#start + this.#node.length);
 	}
 
@@ -222,8 +224,6 @@ export class Point<S> {
 	}
 
 	public insertEdge(node: Node<S>) {
-		if (!this.implicit)
-			throw new Error("Point not implicit.");
 		const edge = this.getEdge();
 		if (edge.length <= this.length)
 			throw new Error("Lesser length expected.");

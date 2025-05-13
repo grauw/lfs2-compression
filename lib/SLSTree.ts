@@ -299,7 +299,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 	}
 
 	protected deleteOccurrence(start: number, length: number, end: number) {
-		const point = this.createRootPoint(start, length);
+		const point = this.createRootPoint(start, length + 1);
 		while (point.start < end) {
 			if (point.hasEdge()) {
 				const referenceNode = point.getEdge() as SLSNode<T | N | symbol>;
