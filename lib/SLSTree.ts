@@ -337,7 +337,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 					lastInternalNode?.setSuffixLink(internalNode);
 					lastInternalNode = internalNode;
 				} else {
-					point.node.setEdge(point.at(point.start + point.node.length), newLeaf);
+					point.node.setEdge(point.edgeSymbol, newLeaf);
 					lastInternalNode?.setSuffixLink(point.node);
 					lastInternalNode = null;
 				}

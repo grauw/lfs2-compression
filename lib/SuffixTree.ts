@@ -205,16 +205,20 @@ export class Point<S> {
 		}
 	}
 
+	public get edgeSymbol() {
+		return this.at(this.#start + this.#node.length);
+	}
+
 	public hasEdge() {
-		return this.#node.hasEdge(this.at(this.#start + this.#node.length));
+		return this.#node.hasEdge(this.edgeSymbol);
 	}
 
 	public getEdge() {
-		return this.#node.getEdge(this.at(this.#start + this.#node.length));
+		return this.#node.getEdge(this.edgeSymbol);
 	}
 
 	public deleteEdge() {
-		return this.#node.deleteEdge(this.at(this.#start + this.#node.length));
+		return this.#node.deleteEdge(this.edgeSymbol);
 	}
 
 	public insertEdge(node: Node<S>) {
@@ -224,7 +228,7 @@ export class Point<S> {
 		if (edge.length <= this.length)
 			throw new Error("Lesser length expected.");
 		node.setEdge(this.at(node.start + this.#length), edge);
-		this.#node.replaceEdge(this.at(this.#start + this.#node.length), node);
+		this.#node.replaceEdge(this.edgeSymbol, node);
 	}
 }
 
