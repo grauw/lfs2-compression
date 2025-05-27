@@ -267,13 +267,13 @@ export class SuffixTree<S> {
 		return this.slice(interval.start, interval.length);
 	}
 
-	public add(symbols: Iterable<S>) {
+	public addSymbols(symbols: Iterable<S>) {
 		for (const symbol of symbols) {
-			this.addSymbol(this.active, symbol);
+			this.addSymbol(symbol);
 		}
 	}
 
-	protected extendLeafs(symbol: S) {
+	public addSymbol(symbol: S) {
 		this.symbols.push(symbol);
 	}
 
@@ -295,9 +295,14 @@ export class SuffixTree<S> {
 		return point;
 	}
 
-	public addSymbol(point: Point<S>, symbol: S) {
+	public update() {
+		while (this.active.end < this.length) {
+			this.updatePoint(this.active, this.at(this.active.end));
+		}
+	}
+
+	private updatePoint(point: Point<S>, symbol: S) {
 		let lastInternalNode: Node<S> | null = null;
-		this.extendLeafs(symbol);
 
 		// Create new interior nodes as needed
 		while (!point.test(symbol)) {

@@ -156,9 +156,9 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 		this.alive = [];
 	}
 
-	protected override extendLeafs(symbol: T | N | symbol) {
+	public override addSymbol(symbol: T | N | symbol) {
+		super.addSymbol(symbol);
 		this.alive.push(true);
-		super.extendLeafs(symbol);
 	}
 
 	protected override createRoot() {
@@ -180,8 +180,9 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 
 	public addRule(nonTerminal: N, expansion: readonly (T | N)[]) {
 		const start = this.length;
-		this.add(expansion);
-		this.add([Symbol(`$${this.rules.size}`)]);
+		this.addSymbols(expansion);
+		this.addSymbol(Symbol(`$${this.rules.size}`));
+		this.update();
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -216,7 +217,8 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 		if (this.active.implicit) {
 			throw new Error("Active point is not explicit.");
 		}
-		this.addSymbol(this.active, Symbol(`$${this.rules.size}`));
+		this.addSymbol(Symbol(`$${this.rules.size}`));
+		this.update();
 		if (this.active.length != 0) {
 			throw new Error("Active point not at root.");
 		}
@@ -246,7 +248,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 								if (occurrenceCount == 1) {
 									interval = new Interval(this.length, length);
 									for (let position = occurrence; position < occurrence + length; position++) {
-										this.extendLeafs(this.at(position));
+										this.addSymbol(this.at(position));
 									}
 								}
 								this.substituteOccurrence(occurrence, length, nonTerminal);

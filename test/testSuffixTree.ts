@@ -81,9 +81,10 @@ await suite("Suffix Tree", async () => void await Promise.all([
 	}),
 	test("Adding suffix to existing tree", () => {
 		const tree = makeSuffixTree("");
-		tree.add("abc".split(""));
-		tree.add("def".split(""));
-		tree.add("abc".split(""));
+		tree.addSymbols("abc".split(""));
+		tree.addSymbols("def".split(""));
+		tree.addSymbols("abc".split(""));
+		tree.update();
 		assertSuffixTree(tree, {
 			abcdefabc: {},
 			bcdefabc: {},
@@ -95,9 +96,10 @@ await suite("Suffix Tree", async () => void await Promise.all([
 	}),
 	test("Generalized suffix tree", () => {
 		const tree = makeSuffixTree("");
-		tree.add("abc_".split(""));
-		tree.add("defX".split(""));
-		tree.add("abc$".split(""));
+		tree.addSymbols("abc_".split(""));
+		tree.addSymbols("defX".split(""));
+		tree.addSymbols("abc$".split(""));
+		tree.update();
 		assertSuffixTree(tree, {
 			abc: { _defXabc$: {}, $: {} },
 			bc: { _defXabc$: {}, $: {} },
@@ -132,7 +134,8 @@ await suite("Suffix Tree", async () => void await Promise.all([
 
 function makeSuffixTree<T>(string: Iterable<T> = []) {
 	const tree = new SuffixTree<T>();
-	tree.add(string);
+	tree.addSymbols(string);
+	tree.update();
 	assertSuffixLink(tree);
 	return tree;
 }
