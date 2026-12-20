@@ -340,7 +340,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @param options Compression options.
 	 * @returns Compressed grammar.
 	 */
-	public compress(createNonTerminal: (count: number) => N, options?: CompressOptions): Grammar<T, N> {
+	public compress(createNonTerminal: (count: number, length: number) => N, options?: CompressOptions): Grammar<T, N> {
 		const tree = new SLSTree<T, N>();
 		tree.addRules(this.rules);
 		tree.compress(createNonTerminal, options?.minimumLength, options?.recursive);
