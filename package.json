@@ -10,14 +10,17 @@
     "url": "git+https://github.com/grauw/lfs2-compression.git"
   },
   "type": "module",
+  "engines": {
+    "node" : ">=22.0.0"
+  },
   "dependencies": {},
   "devDependencies": {
-    "@types/node": "^22.15.17",
-    "@eslint/js": "^9.26.0",
-    "@stylistic/eslint-plugin": "^4.2.0",
-    "eslint": "^9.26.0",
-    "typescript": "^5.8.3",
-    "typescript-eslint": "^8.32.0"
+    "@types/node": "^26.6.12",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   },
   "main": "./dist/lib/Grammar.js",
   "types": "./dist/lib/Grammar.d.ts",

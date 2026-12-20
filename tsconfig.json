@@ -5,6 +5,7 @@
 		"allowJs": true,
 		"target": "ESNext",
 		"lib": ["ESNext"],
+		"types": ["node"],
 		"module": "NodeNext",
 		"rewriteRelativeImportExtensions": true,
 		"erasableSyntaxOnly": true,
