@@ -234,7 +234,7 @@ export class SLSTree<T, N> extends SuffixTree<T | N | symbol> {
 			for (const node of bin) {
 				if (node.isRepeatingFactor()) {
 					const nonTerminal = createNonTerminal(this.rules.size);
-					if (this.root.hasEdge(nonTerminal)) {
+					if (this.rules.has(nonTerminal) || this.root.hasEdge(nonTerminal)) {
 						throw new Error("New non-terminal is not unique.");
 					}
 					let interval: Interval;
