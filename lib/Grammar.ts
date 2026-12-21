@@ -129,30 +129,39 @@ export class Grammar<T, N> implements Rules<T, N> {
 	}
 
 	/**
-	 * Get an iterable which yields terminals by traversing the grammar.
-	 * @param start Start symbol.
-	 * @returns Terminal iterable.
+	 * Get an iterator which yields terminals by traversing the grammar.
+	 * @param startSymbols Start symbols.
+	 * @returns Terminal iterator.
 	 */
-	public terminals(start: N): TerminalsIterable<T, N> {
-		return new TerminalsIterable<T, N>(this.rules, start);
+	public terminals(startSymbols: Iterable<T | N>): TerminalsIterator<T, N> {
+		return new TerminalsIterator<T, N>(this.cursor(startSymbols));
 	}
 
 	/**
-	 * Get an iterable which yields non-terminals in pre-order by traversing the grammar.
-	 * @param start Start symbol.
-	 * @returns Non-terminal iterable.
+	 * Get an iterator which yields non-terminals in pre-order by traversing the grammar.
+	 * @param startSymbols Start symbols.
+	 * @returns Non-terminal iterator.
 	 */
-	public preorder(start: N): PreorderIterable<T, N> {
-		return new PreorderIterable<T, N>(this.rules, start);
+	public preorder(startSymbols: Iterable<T | N>): PreorderIterator<T, N> {
+		return new PreorderIterator<T, N>(this.cursor(startSymbols));
 	}
 
 	/**
-	 * Get an iterable which yields non-terminals in post-order by traversing the grammar.
-	 * @param start Start symbol.
-	 * @returns Non-terminal iterable.
+	 * Get an iterator which yields non-terminals in post-order by traversing the grammar.
+	 * @param startSymbols Start symbols.
+	 * @returns Non-terminal iterator.
 	 */
-	public postorder(start: N): PostorderIterable<T, N> {
-		return new PostorderIterable<T, N>(this.rules, start);
+	public postorder(startSymbols: Iterable<T | N>): PostorderIterator<T, N> {
+		return new PostorderIterator<T, N>(this.cursor(startSymbols));
+	}
+
+	/**
+	 * Get a cursor for navigating the grammar.
+	 * @param startSymbols Start symbols.
+	 * @returns Grammar cursor.
+	 */
+	public cursor(startSymbols: Iterable<T | N>): GrammarCursor<T, N> {
+		return new GrammarCursor<T, N>(this.rules, startSymbols);
 	}
 
 	/**
@@ -356,10 +365,9 @@ export class Grammar<T, N> implements Rules<T, N> {
 	public inline(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean, start: N): Grammar<T, N> {
 		const rules = new Map<N, Expansion<T, N>>();
 		const substitutions = new Map<T | N, Expansion<T, N>>();
-		const postorder = this.postorder(start);
-		for (const nonTerminal of postorder) {
+		for (const [nonTerminal, expansion] of this.postorder([start])) {
 			const expansions: Expansion<T, N>[] = [];
-			for (const symbol of postorder.expansion) {
+			for (const symbol of expansion) {
 				if (!substitutions.has(symbol)) {
 					if (rules.has(symbol as N)) {
 						const expansion = rules.get(symbol as N)!;
@@ -500,105 +508,209 @@ export class Grammar<T, N> implements Rules<T, N> {
 	}
 }
 
-abstract class GrammarIterableBase<T, N, Y> implements Iterable<Y, void, unknown> {
-	protected readonly rules: Rules<T, N>;
-	protected readonly visited: Set<N>;
-	protected readonly nonTerminalStack: N[];
-	protected readonly expansionStack: Expansion<T, N>[];
-	protected readonly indexStack: number[];
-	public nonTerminal!: N;
-	public expansion!: Expansion<T, N>;
-	public index!: number;
+export interface GrammarFrame<T, N> {
+	readonly parent: GrammarFrame<T, N> | undefined;
+	readonly expansion: Expansion<T, N>;
+	readonly index: number;
+	readonly depth: number;
+	readonly done: boolean;
+	readonly tail: boolean;
+	hasSymbol(): boolean;
+	readonly symbol: T | N;
+	readonly value: T | N | undefined;
+	readonly target: Expansion<T, N> | undefined;
+	canAdvance(): boolean;
+	canEnter(): boolean;
+	canExit(): boolean;
+}
 
-	public abstract [Symbol.iterator](): Generator<Y, void, unknown>;
+interface GrammarCursorMutable<T, N> {
+	parent: GrammarFrame<T, N> | undefined;
+	expansion: Expansion<T, N>;
+	index: number;
+}
 
-	public constructor(rules: Rules<T, N>, start: N) {
-		if (!rules.has(start)) {
-			throw new Error("Not a non-terminal.");
-		}
+export class GrammarCursor<T, N> implements GrammarFrame<T, N> {
+	private readonly rules: Rules<T, N>;
+	public readonly parent: GrammarFrame<T, N> | undefined;
+	public readonly expansion: Expansion<T, N>;
+	public readonly index: number;
+
+	public constructor(rules: Rules<T, N>, expansion: Iterable<T | N>, index = -1, parent?: GrammarFrame<T, N>) {
 		this.rules = rules;
-		this.visited = new Set<N>();
-		this.nonTerminalStack = [];
-		this.expansionStack = [];
-		this.indexStack = [];
-		this.enter(start, true);
+		this.parent = parent;
+		this.expansion = expansion instanceof Array ? expansion : [...expansion];
+		this.index = index;
 	}
 
-	protected enter(nonTerminal: N, jump = false) {
-		if (!jump) {
-			this.nonTerminalStack.push(this.nonTerminal);
-			this.expansionStack.push(this.expansion);
-			this.indexStack.push(this.index);
+	public clone(): GrammarCursor<T, N> {
+		return new GrammarCursor(this.rules, this.expansion, this.index, this.parent);
+	}
+
+	public get done(): boolean {
+		return this.index >= this.expansion.length;
+	}
+
+	public get tail(): boolean {
+		return this.index >= 0 && this.index + 1 == this.expansion.length;
+	}
+
+	public hasSymbol(): boolean {
+		return this.index >= 0 && this.index < this.expansion.length;
+	}
+
+	public get symbol(): T | N {
+		if (!this.hasSymbol()) {
+			throw new RangeError("No symbol.");
 		}
-		this.nonTerminal = nonTerminal;
-		this.expansion = this.rules.get(nonTerminal)!;
-		this.index = 0;
-		this.visited.add(nonTerminal);
+		return this.expansion[this.index];
 	}
 
-	protected exit() {
-		this.nonTerminal = this.nonTerminalStack.pop()!;
-		this.expansion = this.expansionStack.pop()!;
-		this.index = this.indexStack.pop()!;
+	public get value(): T | N | undefined {
+		return this.expansion[this.index];
+	}
+
+	public get target(): Expansion<T, N> | undefined {
+		return this.hasSymbol() ? this.rules.get(this.expansion[this.index] as N) : undefined;
+	}
+
+	public get depth(): number {
+		return this.parent ? this.parent.depth + 1 : 0;
+	}
+
+	public canAdvance(): boolean {
+		return this.index + 1 < this.expansion.length;
+	}
+
+	public advance(): boolean {
+		const self = this as GrammarCursorMutable<T, N>;
+		self.index = Math.min(this.index + 1, this.expansion.length);
+		return !this.done;
+	}
+
+	public canEnter(): boolean {
+		return this.target != undefined;
+	}
+
+	public enter(jump = false): boolean {
+		const expansion = this.target;
+		if (expansion) {
+			const self = this as GrammarCursorMutable<T, N>;
+			if (!jump) {
+				self.parent = this.clone();
+			}
+			self.expansion = expansion;
+			self.index = -1;
+			return true;
+		}
+		return false;
+	}
+
+	public canExit(): boolean {
+		return this.parent !== undefined;
+	}
+
+	public exit(): boolean {
+		if (this.parent) {
+			const self = this as GrammarCursorMutable<T, N>;
+			self.expansion = this.parent.expansion;
+			self.index = this.parent.index;
+			self.parent = this.parent.parent;
+			return true;
+		}
+		return false;
 	}
 }
 
-export class TerminalsIterable<T, N> extends GrammarIterableBase<T, N, T | N> {
-	public *[Symbol.iterator](): Generator<T | N, void, unknown> {
+export class TerminalsIterator<T, N> extends Iterator<T | N, undefined, unknown> {
+	public readonly cursor: GrammarCursor<T, N>;
+
+	public constructor(cursor: GrammarCursor<T, N>) {
+		super();
+		this.cursor = cursor;
+	}
+
+	public clone(): TerminalsIterator<T, N> {
+		return new TerminalsIterator(this.cursor.clone());
+	}
+
+	public next(): IteratorResult<T | N, undefined> {
 		while (true) {
-			if (this.index < this.expansion.length) {
-				const symbol = this.expansion[this.index];
-				this.index++;
-				if (this.rules.has(symbol as N)) {
-					this.enter(symbol as N, this.index >= this.expansion.length);
+			if (this.cursor.advance()) {
+				if (!this.cursor.enter(this.cursor.tail)) {
+					return { done: false, value: this.cursor.value! };
+				}
+			} else if (!this.cursor.exit()) {
+				return { done: true, value: undefined };
+			}
+		}
+	}
+}
+
+export class PreorderIterator<T, N> extends Iterator<[N, Expansion<T, N>], undefined, unknown> {
+	public readonly cursor: GrammarCursor<T, N>;
+	public readonly visited = new Set<T | N>();
+
+	public constructor(cursor: GrammarCursor<T, N>) {
+		super();
+		this.cursor = cursor;
+	}
+
+	public clone(): PreorderIterator<T, N> {
+		const clone = new PreorderIterator(this.cursor.clone());
+		for (const symbol of this.visited) {
+			clone.visited.add(symbol);
+		}
+		return clone;
+	}
+
+	public next(): IteratorResult<[N, Expansion<T, N>], undefined> {
+		while (true) {
+			if (this.cursor.advance()) {
+				const symbol = this.cursor.value!;
+				if (!this.visited.has(symbol) && this.cursor.enter(this.cursor.tail)) {
+					this.visited.add(symbol);
+					return { done: false, value: [symbol as N, this.cursor.expansion] };
+				}
+			} else if (!this.cursor.exit()) {
+				return { done: true, value: undefined };
+			}
+		}
+	}
+}
+
+export class PostorderIterator<T, N> extends Iterator<[N, Expansion<T, N>], undefined, unknown> {
+	public readonly cursor: GrammarCursor<T, N>;
+	public readonly visited = new Set<T | N>();
+
+	public constructor(cursor: GrammarCursor<T, N>) {
+		super();
+		this.cursor = cursor;
+	}
+
+	public clone(): PostorderIterator<T, N> {
+		const clone = new PostorderIterator(this.cursor.clone());
+		for (const symbol of this.visited) {
+			clone.visited.add(symbol);
+		}
+		return clone;
+	}
+
+	public next(): IteratorResult<[N, Expansion<T, N>], undefined> {
+		while (true) {
+			if (this.cursor.advance()) {
+				const symbol = this.cursor.value!;
+				if (!this.visited.has(symbol) && this.cursor.enter()) {
+					this.visited.add(symbol);
+				}
+			} else {
+				const expansion = this.cursor.expansion;
+				if (this.cursor.exit()) {
+					return { done: false, value: [this.cursor.value as N, expansion] };
 				} else {
-					yield symbol;
+					return { done: true, value: undefined };
 				}
-			} else if (this.nonTerminalStack.length > 0) {
-				this.exit();
-			} else {
-				break;
 			}
 		}
-	}
-}
-
-export class PreorderIterable<T, N> extends GrammarIterableBase<T, N, N> {
-	public *[Symbol.iterator](): Generator<N, void, unknown> {
-		yield this.nonTerminal;
-		while (true) {
-			if (this.index < this.expansion.length) {
-				const symbol = this.expansion[this.index];
-				this.index++;
-				if (this.rules.has(symbol as N) && !this.visited.has(symbol as N)) {
-					this.enter(symbol as N);
-					yield this.nonTerminal;
-				}
-			} else if (this.nonTerminalStack.length > 0) {
-				this.exit();
-			} else {
-				break;
-			}
-		}
-	}
-}
-
-export class PostorderIterable<T, N> extends GrammarIterableBase<T, N, N> {
-	public *[Symbol.iterator](): Generator<N, void, unknown> {
-		while (true) {
-			if (this.index < this.expansion.length) {
-				const symbol = this.expansion[this.index];
-				this.index++;
-				if (this.rules.has(symbol as N) && !this.visited.has(symbol as N)) {
-					this.enter(symbol as N);
-				}
-			} else if (this.nonTerminalStack.length > 0) {
-				yield this.nonTerminal;
-				this.exit();
-			} else {
-				break;
-			}
-		}
-		yield this.nonTerminal;
 	}
 }

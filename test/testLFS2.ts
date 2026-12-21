@@ -13,7 +13,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 7);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Longer string", () => {
@@ -23,7 +23,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 6);
 		assert.equal(compressedGrammar.getSize(), 17);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Non recursive", () => {
@@ -33,7 +33,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 22);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Complex test", () => {
@@ -43,7 +43,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 17);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Palindrome", () => {
@@ -53,7 +53,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 1);
 		assert.equal(compressedGrammar.getSize(), 7);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Overlapping", () => {
@@ -63,7 +63,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 8);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Repeated substring with variation", () => {
@@ -73,7 +73,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 3);
 		assert.equal(compressedGrammar.getSize(), 11);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("DNA sequence", () => {
@@ -83,7 +83,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 4);
 		assert.equal(compressedGrammar.getSize(), 15);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Lorem ipsum", () => {
@@ -94,7 +94,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 64);
 		assert.equal(compressedGrammar.getSize(), 354);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], loremIpsum);
+		assertArrayEquals([...compressedGrammar.terminals([start])], loremIpsum);
 		assertLongestFirst(compressedGrammar);
 	}),
 	test("Overlapping (2 rules)", () => {
@@ -107,7 +107,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		assert.equal(compressedGrammar.getRuleCount(), 10);
 		assert.equal(compressedGrammar.getSize(), 36);
 
-		assertArrayEquals([...compressedGrammar.terminals(start)], [...grammar.terminals(start)]);
+		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
 	}),
 
@@ -290,7 +290,7 @@ async function assertLFSCompression(path: string, t: TestContext) {
 	t.diagnostic(`Compression: ${grammar.getRuleCount()} => ${compressedGrammar.getRuleCount()} rules, max depth: ${getMaxDepth(compressedGrammar, start)}`);
 	t.diagnostic(`Compression: ${grammar.getSize()} => ${compressedGrammar.getSize()} symbols (${(compressedGrammar.getSize() / grammar.getSize()).toFixed(2)})`);
 
-	assertArrayEquals([...compressedGrammar.terminals(start)], data);
+	assertArrayEquals([...compressedGrammar.terminals([start])], data);
 	assertLongestFirst(compressedGrammar);
 
 	return compressedGrammar;

@@ -28,7 +28,13 @@ await suite("Grammar", async () => void await Promise.all([
 	test("terminals", () => {
 		const input = "banana".split("");
 		const grammar = new Grammar([[start, input]]);
-		assertArrayEquals([...grammar.terminals(start)], input);
+		assertArrayEquals([...grammar.terminals([start])], input);
+	}),
+	test("terminals: tail-recursive", () => {
+		const grammar = new Grammar([[start, [1, start]]]);
+		const iterator = grammar.terminals([start]);
+		assertArrayEquals([...iterator.take(3)], [1, 1, 1]);
+		assert.equal(iterator.cursor.parent, undefined);
 	}),
 	test("preorder", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
@@ -38,7 +44,8 @@ await suite("Grammar", async () => void await Promise.all([
 			[C, [D, 4]],
 			[D, [3, C]]
 		]);
-		assertArrayEquals([...grammar.preorder(A)], [A, D, C, B]);
+		const kv = (k: symbol) => [k, grammar.get(k)] as const;
+		assertArrayDeepEquals([...grammar.preorder([A])], [kv(A), kv(D), kv(C), kv(B)]);
 	}),
 	test("postorder", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
@@ -48,7 +55,137 @@ await suite("Grammar", async () => void await Promise.all([
 			[C, [D, 4]],
 			[D, [3, C]]
 		]);
-		assertArrayEquals([...grammar.postorder(A)], [C, D, B, A]);
+		const kv = (k: symbol) => [k, grammar.get(k)] as const;
+		assertArrayDeepEquals([...grammar.postorder([A])], [kv(C), kv(D), kv(B), kv(A)]);
+	}),
+	test("iterators: empty start rule", () => {
+		const grammar = new Grammar([[start, []]]);
+		const cursor = grammar.cursor([start]);
+		assert(cursor.advance() && cursor.canEnter());
+		assertArrayEquals([...grammar.terminals([start])], []);
+		assertArrayDeepEquals([...grammar.preorder([start])], [[start, []]]);
+		assertArrayDeepEquals([...grammar.postorder([start])], [[start, []]]);
+	}),
+	test("iterators: multiple starts", () => {
+		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
+		const grammar = new Grammar([
+			[A, [1, C]],
+			[B, [C, 2]],
+			[C, [3]]
+		]);
+		const starts = [0, A, B, C, 4, A];
+		const kv = (k: symbol) => [k, grammar.get(k)] as const;
+		assertArrayEquals([...grammar.terminals(starts)], [0, 1, 3, 3, 2, 3, 4, 1, 3]);
+		assertArrayDeepEquals([...grammar.preorder(starts)], [kv(A), kv(C), kv(B)]);
+		assertArrayDeepEquals([...grammar.postorder(starts)], [kv(C), kv(A), kv(B)]);
+	}),
+	test("iterators: no starts", () => {
+		const grammar = new Grammar([[start, [1]]]);
+		for (const iterator of [grammar.terminals([]), grammar.preorder([]), grammar.postorder([])]) {
+			assert.deepEqual(iterator.next(), { done: true, value: undefined });
+			assert.deepEqual(iterator.next(), { done: true, value: undefined });
+		}
+	}),
+	test("iterators: undefined symbols", () => {
+		const terminals = new Grammar([[start, [undefined]]]).terminals([start]);
+		assert.deepEqual(terminals.next(), { done: false, value: undefined });
+		assert.equal(terminals.cursor.symbol, undefined);
+		const grammar = new Grammar([[undefined, [1]]]);
+		const cursor = grammar.terminals([undefined]).cursor;
+		assert(!cursor.enter());
+		assert(cursor.advance());
+		assert.equal(cursor.symbol, undefined);
+		assert.deepEqual(cursor.target, [1]);
+		assertArrayDeepEquals([...grammar.preorder([undefined])], [[undefined, [1]]]);
+		assertArrayDeepEquals([...grammar.postorder([undefined])], [[undefined, [1]]]);
+	}),
+	test("iterators: cursor after next", () => {
+		const grammar = new Grammar([[start, [1]]]);
+		const terminals = grammar.terminals([start]);
+		terminals.next();
+		assert.equal(terminals.cursor.symbol, 1);
+		const preorder = grammar.preorder([start]);
+		preorder.next();
+		assert.deepEqual(preorder.cursor.expansion, [1]);
+		assert.equal(preorder.cursor.index, -1);
+		const postorder = grammar.postorder([start]);
+		postorder.next();
+		assert.deepEqual(postorder.cursor.expansion, [start]);
+		assert.equal(postorder.cursor.index, 0);
+	}),
+	test("iterators: clone", () => {
+		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
+		const grammar = new Grammar([[A, [1, B, C, B]], [B, [2]], [C, [3]]]);
+		for (const iterator of [grammar.terminals([A, A]), grammar.preorder([A, A]), grammar.postorder([A, A])]) {
+			assert(!iterator.next().done);
+			const clone = iterator.clone();
+			const remaining = [...iterator];
+			assert(remaining.length > 0);
+			assert.deepEqual([...clone], remaining);
+			assert.deepEqual(iterator.clone().next(), { done: true, value: undefined });
+		}
+	}),
+	test("cursor", () => {
+		const cursor = new Grammar<number, symbol>().cursor([1]);
+		assert(!cursor.hasSymbol());
+		assert.throws(() => cursor.symbol, RangeError);
+		assert(cursor.canAdvance());
+		assert(cursor.advance());
+		assert.equal(cursor.symbol, 1);
+		assert(cursor.tail);
+		assert(!cursor.canAdvance());
+		assert(!cursor.canEnter());
+		assert(!cursor.canExit());
+		assert(!cursor.done);
+		assert(!cursor.advance());
+		assert(cursor.done);
+		assert.throws(() => cursor.symbol, RangeError);
+		assert(!cursor.advance());
+		assert.equal(cursor.index, 1);
+	}),
+	test("cursor: frames and jumps", () => {
+		const [A, B] = [Symbol("A"), Symbol("B")];
+		const grammar = new Grammar<number, symbol>([[A, [B]], [B, [1]]]);
+		const cursor = grammar.cursor([A, 2]);
+		assert(cursor.advance());
+		assert(cursor.canEnter() && cursor.enter());
+		assert(cursor.canExit());
+		assert.equal(cursor.depth, 1);
+		const parent = cursor.parent!;
+		assert.deepEqual(parent.expansion, [A, 2]);
+		assert.equal(parent.index, 0);
+		assert.deepEqual(cursor.expansion, [B]);
+		assert.equal(cursor.index, -1);
+		assert(cursor.advance() && cursor.enter(true));
+		assert.equal(cursor.parent, parent);
+		assert.deepEqual(cursor.expansion, [1]);
+		assert.equal(cursor.index, -1);
+		assert(cursor.advance());
+		assert.equal(cursor.symbol, 1);
+		assert(cursor.exit());
+		assert.equal(cursor.depth, 0);
+		assert.equal(cursor.symbol, A);
+		assert(cursor.advance());
+		assert.equal(cursor.symbol, 2);
+		assert.equal(parent.symbol, A);
+	}),
+	test("cursor: clone", () => {
+		const grammar = new Grammar([[start, [1, start, 2]]]);
+		const cursor = grammar.cursor([start]);
+		assert(cursor.advance() && cursor.enter());
+		assert(cursor.advance() && cursor.advance() && cursor.enter());
+		assert(cursor.advance());
+		const clone = cursor.clone();
+		assert.notEqual(clone, cursor);
+		assert.equal(clone.depth, 2);
+		assert.equal(clone.parent, cursor.parent);
+		assert.equal(clone.expansion, cursor.expansion);
+		assert.equal(clone.index, cursor.index);
+		assert(clone.exit() && clone.advance());
+		assert.equal(clone.symbol, 2);
+		assert.equal(cursor.symbol, 1);
+		assert(cursor.exit());
+		assert.equal(cursor.symbol, start);
 	}),
 	test("map", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
