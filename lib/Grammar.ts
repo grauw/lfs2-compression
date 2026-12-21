@@ -117,7 +117,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Size of the grammar.
 	 */
 	public getSize(): number {
-		return this.reduce((size, expansion) => size + expansion.length, 0);
+		return this.rules.values().reduce((size, expansion) => size + expansion.length, 0);
 	}
 
 	/**
@@ -170,11 +170,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Mapped grammar.
 	 */
 	public map<U = T>(mapFunction: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => Expansion<U, N>): Grammar<U, N> {
-		const rules = new Map<N, Expansion<U, N>>();
-		for (const [nonTerminal, expansion] of this.rules) {
-			rules.set(nonTerminal, mapFunction(expansion, nonTerminal, this));
-		}
-		return new Grammar(rules);
+		return new Grammar(this.rules.entries().map(([nonTerminal, expansion]) => [nonTerminal, mapFunction(expansion, nonTerminal, this)]));
 	}
 
 	/**
@@ -183,13 +179,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Filtered grammar.
 	 */
 	public filter(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): Grammar<T, N> {
-		const rules = new Map<N, Expansion<T, N>>();
-		for (const [nonTerminal, expansion] of this.rules) {
-			if (predicate(expansion, nonTerminal, this)) {
-				rules.set(nonTerminal, expansion);
-			}
-		}
-		return new Grammar(rules);
+		return new Grammar(this.rules.entries().filter(([nonTerminal, expansion]) => predicate(expansion, nonTerminal, this)));
 	}
 
 	/**
@@ -199,10 +189,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Reduced value.
 	 */
 	public reduce<A>(combine: (accumulator: A, expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => A, accumulator: A): A {
-		for (const [nonTerminal, expansion] of this.rules) {
-			accumulator = combine(accumulator, expansion, nonTerminal, this);
-		}
-		return accumulator;
+		return this.rules.entries().reduce((accumulator, [nonTerminal, expansion]) => combine(accumulator, expansion, nonTerminal, this), accumulator);
 	}
 
 	/**
@@ -211,12 +198,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Whether any rule satisfies the predicate.
 	 */
 	public some(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): boolean {
-		for (const [nonTerminal, expansion] of this.rules) {
-			if (predicate(expansion, nonTerminal, this)) {
-				return true;
-			}
-		}
-		return false;
+		return this.rules.entries().some(([nonTerminal, expansion]) => predicate(expansion, nonTerminal, this));
 	}
 
 	/**
@@ -225,12 +207,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Whether all rules satisfy the predicate.
 	 */
 	public every(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): boolean {
-		for (const [nonTerminal, expansion] of this.rules) {
-			if (!predicate(expansion, nonTerminal, this)) {
-				return false;
-			}
-		}
-		return true;
+		return this.rules.entries().every(([nonTerminal, expansion]) => predicate(expansion, nonTerminal, this));
 	}
 
 	/**
@@ -254,15 +231,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @param other The other grammar.
 	 * @returns Intersected grammar.
 	 */
-	public intersection(other: Rules<T, N>): Grammar<T, N> {
-		const rules = new Map<N, Expansion<T, N>>();
-		for (const nonTerminal of other.keys()) {
-			const expansion = this.rules.get(nonTerminal);
-			if (expansion) {
-				rules.set(nonTerminal, expansion);
-			}
-		}
-		return new Grammar(rules);
+	public intersection(other: ReadonlySetLike<N>): Grammar<T, N> {
+		return this.filter((_, nonTerminal) => other.has(nonTerminal));
 	}
 
 	/**
@@ -270,12 +240,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @param other The other grammar.
 	 * @returns Difference grammar.
 	 */
-	public difference(other: Rules<T, N>): Grammar<T, N> {
-		const rules = new Map(this.rules);
-		for (const nonTerminal of other.keys()) {
-			rules.delete(nonTerminal);
-		}
-		return new Grammar(rules);
+	public difference(other: ReadonlySetLike<N>): Grammar<T, N> {
+		return this.filter((_, nonTerminal) => !other.has(nonTerminal));
 	}
 
 	/**
@@ -286,9 +252,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	public symmetricDifference(other: Rules<T, N>): Grammar<T, N> {
 		const rules = new Map(this.rules);
 		for (const [nonTerminal, expansion] of other) {
-			if (rules.has(nonTerminal)) {
-				rules.delete(nonTerminal);
-			} else {
+			if (!rules.delete(nonTerminal)) {
 				rules.set(nonTerminal, expansion);
 			}
 		}
@@ -300,13 +264,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @param other The other grammar.
 	 * @returns Is subset.
 	 */
-	public isSubsetOf(other: Rules<T, N>): boolean {
-		for (const nonTerminal of this.keys()) {
-			if (!other.has(nonTerminal)) {
-				return false;
-			}
-		}
-		return true;
+	public isSubsetOf(other: ReadonlySetLike<N>): boolean {
+		return this.size <= other.size && this.rules.keys().every(nonTerminal => other.has(nonTerminal));
 	}
 
 	/**
@@ -314,13 +273,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @param other The other grammar.
 	 * @returns Is superset.
 	 */
-	public isSupersetOf(other: Rules<T, N>): boolean {
-		for (const nonTerminal of other.keys()) {
-			if (!this.rules.has(nonTerminal)) {
-				return false;
-			}
-		}
-		return true;
+	public isSupersetOf(other: ReadonlySetLike<N>): boolean {
+		return this.size >= other.size && Iterator.from(other.keys()).every(nonTerminal => this.rules.has(nonTerminal));
 	}
 
 	/**
@@ -328,13 +282,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @param other The other grammar.
 	 * @returns Is disjoint.
 	 */
-	public isDisjointFrom(other: Rules<T, N>): boolean {
-		for (const nonTerminal of other.keys()) {
-			if (this.rules.has(nonTerminal)) {
-				return false;
-			}
-		}
-		return true;
+	public isDisjointFrom(other: ReadonlySetLike<N>): boolean {
+		return this.rules.keys().every(nonTerminal => !other.has(nonTerminal));
 	}
 
 	/**
@@ -381,12 +330,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 			}
 			rules.set(nonTerminal, expansions.flat());
 		}
-		for (const [nonTerminal, expansion] of this) {
-			if (!rules.has(nonTerminal)) {
-				rules.set(nonTerminal, expansion);
-			}
-		}
-		return new Grammar(rules);
+		return new Grammar(rules).union(this.rules);
 	}
 
 	/**
@@ -425,28 +369,16 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Grammar with empty rules inlined.
 	 */
 	inlineEmptyRules(): Grammar<T, N> {
-		return this.map(expansion => expansion.flatMap(
-			symbol => !this.rules.has(symbol as N) || this.rules.get(symbol as N)!.length ? [symbol] : []));
+		return this.map(expansion => expansion.filter(symbol => this.rules.get(symbol as N)?.length != 0));
 	}
 
 	/**
 	 * Get the grammar containing only production rules reachable from the given set of start symbols.
-	 * @param startSymbols Set of start symbols.
+	 * @param startSymbols Start symbols.
 	 * @returns Grammar without unreachable rules.
 	 */
-	public getReachableRules(startSymbols: Iterable<N>): Grammar<T, N> {
-		const rules = new Map<N, Expansion<T, N>>();
-		const visitRec = (symbols: Iterable<T | N>) => {
-			for (const symbol of symbols) {
-				if (!rules.has(symbol as N) && this.rules.has(symbol as N)) {
-					const expansion = this.rules.get(symbol as N)!;
-					rules.set(symbol as N, expansion);
-					visitRec(expansion);
-				}
-			}
-		};
-		visitRec(startSymbols);
-		return new Grammar(rules);
+	public getReachableRules(startSymbols: Iterable<T | N>): Grammar<T, N> {
+		return new Grammar(this.preorder(startSymbols));
 	}
 
 	/**
@@ -454,16 +386,7 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Map of symbols to a set of non-terminals.
 	 */
 	public getOccurrences(): Map<T | N, Set<N>> {
-		const occurrences = new Map<T | N, Set<N>>();
-		for (const [nonTerminal, expansion] of this.rules) {
-			for (const symbol of expansion) {
-				if (!occurrences.has(symbol)) {
-					occurrences.set(symbol, new Set());
-				}
-				occurrences.get(symbol)!.add(nonTerminal);
-			}
-		}
-		return occurrences;
+		return invert(this.rules);
 	}
 
 	/**
@@ -472,10 +395,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 */
 	public getOccurrenceCounts(): Map<T | N, number> {
 		const counts = new Map<T | N, number>();
-		for (const expansion of this.rules.values()) {
-			for (const symbol of expansion) {
-				counts.set(symbol, counts.has(symbol) ? counts.get(symbol)! + 1 : 1);
-			}
+		for (const symbol of this.rules.values().flatMap(expansion => expansion)) {
+			counts.set(symbol, (counts.get(symbol) ?? 0) + 1);
 		}
 		return counts;
 	}
@@ -506,6 +427,19 @@ export class Grammar<T, N> implements Rules<T, N> {
 		findRecursiveRec(start, new Set<N>());
 		return recursive;
 	}
+}
+
+function invert<K, V>(entries: Iterable<readonly [K, Iterable<V>]>): Map<V, Set<K>> {
+	const result = new Map<V, Set<K>>();
+	for (const [key, values] of entries) {
+		for (const value of values) {
+			if (!result.has(value)) {
+				result.set(value, new Set());
+			}
+			result.get(value)!.add(key);
+		}
+	}
+	return result;
 }
 
 export interface GrammarFrame<T, N> {
