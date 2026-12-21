@@ -403,30 +403,38 @@ export class Grammar<T, N> implements Rules<T, N> {
 	}
 
 	/**
-	 * Get the set of non-terminals which recur.
-	 * @param start Start symbol.
-	 * @returns Recursive non-terminals.
+	 * Get a map of non-terminals to their fully expanded lengths, infinity for recursive rules.
+	 * @returns Map of non-terminals to lengths.
 	 */
-	public getRecursiveRules(start: N): Set<N> {
-		const recursive = new Set<N>();
-		const findRecursiveRec = (nonTerminal: N, parents: Set<N>) => {
-			if (parents.has(nonTerminal)) {
-				for (const parent of parents) {
-					recursive.add(parent);
-				}
-				recursive.add(nonTerminal);
-			} else if (this.rules.has(nonTerminal)) {
-				parents.add(nonTerminal);
-				for (const symbol of this.rules.get(nonTerminal)!) {
-					if (this.rules.has(symbol as N) && !recursive.has(symbol as N)) {
-						findRecursiveRec(symbol as N, parents);
-					}
-				}
-				parents.delete(nonTerminal);
+	public getLengths(): Map<N, number> {
+		const lengths = new Map<N, number>();
+		for (const [nonTerminal, expansion] of this.postorder(this.rules.keys())) {
+			lengths.set(nonTerminal, expansion.reduce((length, symbol) =>
+				length + (lengths.get(symbol as N) ?? (this.rules.has(symbol as N) ? Infinity : 1)), 0));
+		}
+		return lengths;
+	}
+
+	/**
+	 * Get the rules whose expansion terminates.
+	 * @returns Terminating rules.
+	 */
+	public getTerminatingRules(): Grammar<T, N> {
+		const terminating = new Map<N, Expansion<T, N>>();
+		for (const [nonTerminal, expansion] of this.postorder(this.rules.keys())) {
+			if (expansion.every(symbol => !this.rules.has(symbol as N) || terminating.has(symbol as N))) {
+				terminating.set(nonTerminal, expansion);
 			}
-		};
-		findRecursiveRec(start, new Set<N>());
-		return recursive;
+		}
+		return new Grammar(terminating);
+	}
+
+	/**
+	 * Get the rules whose expansion has a cycle.
+	 * @returns Non-terminating rules.
+	 */
+	public getNonTerminatingRules(): Grammar<T, N> {
+		return this.difference(this.getTerminatingRules());
 	}
 }
 

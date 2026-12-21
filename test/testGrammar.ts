@@ -463,6 +463,52 @@ await suite("Grammar", async () => void await Promise.all([
 		assertArrayDeepEquals([...grammar.getOccurrenceCounts()],
 			[[1, 1], [B, 1], [2, 1], [C, 2], [3, 1], [4, 1]]);
 	}),
+	test("getLengths/getTerminatingRules/getNonTerminatingRules: no rules", () => {
+		const grammar = new Grammar();
+		assert.deepEqual(grammar.getLengths(), new Map());
+		assert.deepEqual(grammar.getTerminatingRules(), new Grammar());
+		assert.deepEqual(grammar.getNonTerminatingRules(), new Grammar());
+	}),
+	test("getLengths/getTerminatingRules/getNonTerminatingRules: no cycles", () => {
+		const [A, B, C, D, E] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D"), Symbol("E")];
+		const grammar = new Grammar([
+			[A, [B, C]],
+			[B, [C, C]],
+			[C, [1, D]],
+			[D, []],
+			[E, [2]]
+		]);
+		assert.deepEqual(grammar.getLengths(), new Map([[A, 3], [B, 2], [C, 1], [D, 0], [E, 1]]));
+		assert.deepEqual(grammar.getTerminatingRules(), grammar);
+		assert.deepEqual(grammar.getNonTerminatingRules(), new Grammar());
+	}),
+	test("getLengths/getTerminatingRules/getNonTerminatingRules: cycles", () => {
+		const [A, B, C, D, E, F, G, H] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D"), Symbol("E"), Symbol("F"), Symbol("G"), Symbol("H")];
+		const grammar = new Grammar([
+			[A, [B, D]],
+			[B, [C, E]],
+			[C, [B]],
+			[D, [C]],
+			[E, [1, F]],
+			[F, []],
+			[G, [G]],
+			[H, [2]]
+		]);
+		assert.deepEqual(grammar.getLengths(), new Map([[A, Infinity], [B, Infinity], [C, Infinity], [D, Infinity], [E, 1], [F, 0], [G, Infinity], [H, 1]]));
+		assert.deepEqual(grammar.getTerminatingRules(), grammar.filter((_, nonTerminal) => [E, F, H].includes(nonTerminal)));
+		assert.deepEqual(grammar.getNonTerminatingRules(), grammar.filter((_, nonTerminal) => [A, B, C, D, G].includes(nonTerminal)));
+	}),
+	test("getLengths/getTerminatingRules/getNonTerminatingRules: deep shared dependencies", () => {
+		const size = 20000;
+		const rules = new Map<number, number[]>();
+		for (let i = 0; i < size; i++) {
+			rules.set(i, i + 1 < size ? [i + 1, i + 1] : []);
+		}
+		const grammar = new Grammar(rules);
+		assert.deepEqual(grammar.getLengths(), new Map(rules.keys().map(nonTerminal => [nonTerminal, 0])));
+		assert.deepEqual(grammar.getTerminatingRules(), grammar);
+		assert.deepEqual(grammar.getNonTerminatingRules(), new Grammar());
+	}),
 ]));
 
 function assertGrammarEquals<T, N>(grammar: Grammar<T, N>, expected: Grammar<T, N>) {
