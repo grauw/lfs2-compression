@@ -1,17 +1,25 @@
 {
   "name": "lfs2-compression",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Linear-time grammar compression using the LFS2 algorithm by Nakamura et al.",
   "author": "Laurens Holst",
   "license": "MIT",
-  "keywords": [ "lfs2", "grammar", "compression", "longest-first", "substitution", "suffix", "tree" ],
+  "keywords": [
+    "lfs2",
+    "grammar",
+    "compression",
+    "longest-first",
+    "substitution",
+    "suffix",
+    "tree"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/grauw/lfs2-compression.git"
   },
   "type": "module",
   "engines": {
-    "node" : ">=22.0.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {},
   "devDependencies": {
