@@ -363,7 +363,7 @@ await suite("Grammar", async () => void await Promise.all([
 			[D, [C, 5]],
 			[E, [F, 6]],
 			[F, [7, 8]]
-		]).inline((nonTerminal, expansion) => true, A);
+		]).inline([A], (nonTerminal, expansion) => true);
 		assertGrammarEquals(grammar, new Grammar([
 			[A, [1, 3, C, 2]],
 			[B, [3, C]],

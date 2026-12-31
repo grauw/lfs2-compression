@@ -358,14 +358,14 @@ export class Grammar<T, N> implements Rules<T, N> {
 
 	/**
 	 * Inline production rules into their parent based on a predicate.
+	 * @param startSymbols Start symbols.
 	 * @param predicate Predicate receiving the rule non-terminal and expansion.
-	 * @param start Start symbol.
 	 * @returns Inlined grammar.
 	 */
-	public inline(predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean, start: N): Grammar<T, N> {
+	public inline(startSymbols: Iterable<T | N>, predicate: (expansion: Expansion<T, N>, nonTerminal: N, grammar: Grammar<T, N>) => boolean): Grammar<T, N> {
 		const rules = new Map<N, Expansion<T, N>>();
 		const substitutions = new Map<T | N, Expansion<T, N>>();
-		for (const [nonTerminal, expansion] of this.postorder([start])) {
+		for (const [nonTerminal, expansion] of this.postorder(startSymbols)) {
 			const expansions: Expansion<T, N>[] = [];
 			for (const symbol of expansion) {
 				if (!substitutions.has(symbol)) {
