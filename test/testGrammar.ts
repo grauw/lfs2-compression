@@ -257,6 +257,23 @@ await suite("Grammar", async () => void await Promise.all([
 			[G, [1]]
 		]));
 	}),
+	test("inlineUnitRules: leading into cycles", () => {
+		const [A, B, C, D, E] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D"), Symbol("E")];
+		const grammar = new Grammar([
+			[A, [B]], [B, [C]], [C, [B]], [D, [C]], [E, [A, D, 1]]
+		]).inlineUnitRules();
+		assertGrammarEquals(grammar, new Grammar([
+			[A, [B]], [B, [B]], [C, [C]], [D, [C]], [E, [B, C, 1]]
+		]));
+	}),
+	test("inlineUnitRules: deep chain", () => {
+		const length = 20_000;
+		const rules = new Map(Array.from({ length }, (_, i) => [i, [i + 1]] as const));
+		rules.set(length, [-1]);
+		const grammar = new Grammar(rules).inlineUnitRules();
+		assert(grammar.values().take(length).every(expansion => expansion[0] === length));
+		assert.deepEqual(grammar.get(length), [-1]);
+	}),
 	test("inlineEmptyRules", () => {
 		const [A, B, C, D] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D")];
 		const grammar = new Grammar<number, symbol>([

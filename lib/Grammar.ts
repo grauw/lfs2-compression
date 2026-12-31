@@ -393,13 +393,23 @@ export class Grammar<T, N> implements Rules<T, N> {
 				unitMap.set(nonTerminal, expansion[0] as N);
 			}
 		}
-		const unitMapRec = new Map<N, N>();
-		const substituteRec = (symbol: N, initial: N): N => symbol != initial && unitMap.has(symbol) ? substituteRec(unitMap.get(symbol)!, initial) : symbol;
-		for (const [nonTerminal, substitution] of unitMap) {
-			unitMapRec.set(nonTerminal, substituteRec(substitution, nonTerminal));
+		const path = new Map<N, number>();
+		for (const [nonTerminal, target] of unitMap) {
+			if (unitMap.has(target) && unitMap.get(target) !== target) {
+				let symbol = nonTerminal;
+				while (unitMap.has(symbol) && !path.has(symbol)) {
+					path.set(symbol, path.size);
+					symbol = unitMap.get(symbol)!;
+				}
+				const cycleStart = path.get(symbol) ?? path.size;
+				for (const [member, index] of path) {
+					unitMap.set(member, index < cycleStart ? symbol : member);
+				}
+				path.clear();
+			}
 		}
-		return this.map((expansion, nonTerminal) => unitMapRec.has(nonTerminal) ? [unitMapRec.get(nonTerminal)!] :
-			expansion.map(symbol => unitMapRec.has(symbol as N) ? unitMapRec.get(symbol as N)! : symbol));
+		return this.map((expansion, nonTerminal) => unitMap.has(nonTerminal) ? [unitMap.get(nonTerminal)!] :
+			expansion.map(symbol => unitMap.has(symbol as N) ? unitMap.get(symbol as N)! : symbol));
 	}
 
 	/**
