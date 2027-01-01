@@ -113,10 +113,10 @@ export class Grammar<T, N> implements Rules<T, N> {
 	}
 
 	/**
-	 * Get the size of the grammar, that is, the sum of the production rules’ expansion size.
-	 * @returns Size of the grammar.
+	 * Get the symbol count of the grammar, that is, the sum of the production rules’ expansion size.
+	 * @returns Symbol count.
 	 */
-	public getSize(): number {
+	public getSymbolCount(): number {
 		return this.rules.values().reduce((size, expansion) => size + expansion.length, 0);
 	}
 

@@ -11,7 +11,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
-		assert.equal(compressedGrammar.getSize(), 7);
+		assert.equal(compressedGrammar.getSymbolCount(), 7);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -21,7 +21,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 6);
-		assert.equal(compressedGrammar.getSize(), 17);
+		assert.equal(compressedGrammar.getSymbolCount(), 17);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -31,7 +31,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol, { recursive: false });
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
-		assert.equal(compressedGrammar.getSize(), 22);
+		assert.equal(compressedGrammar.getSymbolCount(), 22);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -41,7 +41,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
-		assert.equal(compressedGrammar.getSize(), 17);
+		assert.equal(compressedGrammar.getSymbolCount(), 17);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -51,7 +51,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 1);
-		assert.equal(compressedGrammar.getSize(), 7);
+		assert.equal(compressedGrammar.getSymbolCount(), 7);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -61,7 +61,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
-		assert.equal(compressedGrammar.getSize(), 8);
+		assert.equal(compressedGrammar.getSymbolCount(), 8);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -71,7 +71,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 3);
-		assert.equal(compressedGrammar.getSize(), 11);
+		assert.equal(compressedGrammar.getSymbolCount(), 11);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -81,7 +81,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 4);
-		assert.equal(compressedGrammar.getSize(), 15);
+		assert.equal(compressedGrammar.getSymbolCount(), 15);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -92,7 +92,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 64);
-		assert.equal(compressedGrammar.getSize(), 354);
+		assert.equal(compressedGrammar.getSymbolCount(), 354);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], loremIpsum);
 		assertLongestFirst(compressedGrammar);
@@ -105,7 +105,7 @@ await suite("LFS2 compression", async () => void await Promise.all([
 		const compressedGrammar = grammar.compress(Symbol);
 
 		assert.equal(compressedGrammar.getRuleCount(), 10);
-		assert.equal(compressedGrammar.getSize(), 36);
+		assert.equal(compressedGrammar.getSymbolCount(), 36);
 
 		assertArrayEquals([...compressedGrammar.terminals([start])], [...grammar.terminals([start])]);
 		assertLongestFirst(compressedGrammar);
@@ -114,171 +114,171 @@ await suite("LFS2 compression", async () => void await Promise.all([
 	test("Canterbury: text (149 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/alice29.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 10640);
-		assert.equal(compressedGrammar.getSize(), 44859);
+		assert.equal(compressedGrammar.getSymbolCount(), 44859);
 	}),
 	test("Canterbury: play (122 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/asyoulik.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 9475);
-		assert.equal(compressedGrammar.getSize(), 41339);
+		assert.equal(compressedGrammar.getSymbolCount(), 41339);
 	}),
 	test("Canterbury: html (24 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/cp.html", t);
 		assert.equal(compressedGrammar.getRuleCount(), 1696);
-		assert.equal(compressedGrammar.getSize(), 7904);
+		assert.equal(compressedGrammar.getSymbolCount(), 7904);
 	}),
 	test("Canterbury: Csrc (11 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/fields.c", t);
 		assert.equal(compressedGrammar.getRuleCount(), 759);
-		assert.equal(compressedGrammar.getSize(), 3294);
+		assert.equal(compressedGrammar.getSymbolCount(), 3294);
 	}),
 	test("Canterbury: list (4 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/grammar.lsp", t);
 		assert.equal(compressedGrammar.getRuleCount(), 315);
-		assert.equal(compressedGrammar.getSize(), 1436);
+		assert.equal(compressedGrammar.getSymbolCount(), 1436);
 	}),
 	test("Canterbury: Excl (1006 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/kennedy.xls", t);
 		assert.equal(compressedGrammar.getRuleCount(), 3228);
-		assert.equal(compressedGrammar.getSize(), 166561);
+		assert.equal(compressedGrammar.getSymbolCount(), 166561);
 	}),
 	test("Canterbury: tech (417 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/lcet10.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 24629);
-		assert.equal(compressedGrammar.getSize(), 103086);
+		assert.equal(compressedGrammar.getSymbolCount(), 103086);
 	}),
 	test("Canterbury: poem (471 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/plrabn12.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 32638);
-		assert.equal(compressedGrammar.getSize(), 142962);
+		assert.equal(compressedGrammar.getSymbolCount(), 142962);
 	}),
 	test("Canterbury: fax (501 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/ptt5", t);
 		assert.equal(compressedGrammar.getRuleCount(), 9322);
-		assert.equal(compressedGrammar.getSize(), 46643);
+		assert.equal(compressedGrammar.getSymbolCount(), 46643);
 	}),
 	test("Canterbury: SPRC (37 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/sum", t);
 		assert.equal(compressedGrammar.getRuleCount(), 2099);
-		assert.equal(compressedGrammar.getSize(), 11813);
+		assert.equal(compressedGrammar.getSymbolCount(), 11813);
 	}),
 	test("Canterbury: man (4 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/canterbury/xargs.1", t);
 		assert.equal(compressedGrammar.getRuleCount(), 402);
-		assert.equal(compressedGrammar.getSize(), 1883);
+		assert.equal(compressedGrammar.getSymbolCount(), 1883);
 	}),
 
 	test("Calgary: bib (109 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/bib", t);
 		assert.equal(compressedGrammar.getRuleCount(), 6632);
-		assert.equal(compressedGrammar.getSize(), 29135);
+		assert.equal(compressedGrammar.getSymbolCount(), 29135);
 	}),
 	test("Calgary: book1 (751 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/book1", t);
 		assert.equal(compressedGrammar.getRuleCount(), 49828);
-		assert.equal(compressedGrammar.getSize(), 217417);
+		assert.equal(compressedGrammar.getSymbolCount(), 217417);
 	}),
 	test("Calgary: book2 (597 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/book2", t);
 		assert.equal(compressedGrammar.getRuleCount(), 34577);
-		assert.equal(compressedGrammar.getSize(), 147319);
+		assert.equal(compressedGrammar.getSymbolCount(), 147319);
 	}),
 	test("Calgary: geo (100 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/geo", t);
 		assert.equal(compressedGrammar.getRuleCount(), 7012);
-		assert.equal(compressedGrammar.getSize(), 53367);
+		assert.equal(compressedGrammar.getSymbolCount(), 53367);
 	}),
 	test("Calgary: news (368 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/news", t);
 		assert.equal(compressedGrammar.getRuleCount(), 23156);
-		assert.equal(compressedGrammar.getSize(), 104102);
+		assert.equal(compressedGrammar.getSymbolCount(), 104102);
 	}),
 	test("Calgary: obj1 (21 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/obj1", t);
 		assert.equal(compressedGrammar.getRuleCount(), 1428);
-		assert.equal(compressedGrammar.getSize(), 9571);
+		assert.equal(compressedGrammar.getSymbolCount(), 9571);
 	}),
 	test("Calgary: obj2 (241 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/obj2", t);
 		assert.equal(compressedGrammar.getRuleCount(), 13077);
-		assert.equal(compressedGrammar.getSize(), 66847);
+		assert.equal(compressedGrammar.getSymbolCount(), 66847);
 	}),
 	test("Calgary: paper1 (52 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/paper1", t);
 		assert.equal(compressedGrammar.getRuleCount(), 4029);
-		assert.equal(compressedGrammar.getSize(), 17203);
+		assert.equal(compressedGrammar.getSymbolCount(), 17203);
 	}),
 	test("Calgary: paper2 (80 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/paper2", t);
 		assert.equal(compressedGrammar.getRuleCount(), 6133);
-		assert.equal(compressedGrammar.getSize(), 26056);
+		assert.equal(compressedGrammar.getSymbolCount(), 26056);
 	}),
 	test("Calgary: pic (501 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/pic", t);
 		assert.equal(compressedGrammar.getRuleCount(), 9322);
-		assert.equal(compressedGrammar.getSize(), 46643);
+		assert.equal(compressedGrammar.getSymbolCount(), 46643);
 	}),
 	test("Calgary: progc (39 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/progc", t);
 		assert.equal(compressedGrammar.getRuleCount(), 2908);
-		assert.equal(compressedGrammar.getSize(), 12758);
+		assert.equal(compressedGrammar.getSymbolCount(), 12758);
 	}),
 	test("Calgary: progl (70 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/progl", t);
 		assert.equal(compressedGrammar.getRuleCount(), 3725);
-		assert.equal(compressedGrammar.getSize(), 15432);
+		assert.equal(compressedGrammar.getSymbolCount(), 15432);
 	}),
 	test("Calgary: progp (48 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/progp", t);
 		assert.equal(compressedGrammar.getRuleCount(), 2535);
-		assert.equal(compressedGrammar.getSize(), 10707);
+		assert.equal(compressedGrammar.getSymbolCount(), 10707);
 	}),
 	test("Calgary: trans (91 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/calgary/trans", t);
 		assert.equal(compressedGrammar.getRuleCount(), 4043);
-		assert.equal(compressedGrammar.getSize(), 17146);
+		assert.equal(compressedGrammar.getSymbolCount(), 17146);
 	}),
 
 	test("Artificial: a (0 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/artificial/a.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 1);
-		assert.equal(compressedGrammar.getSize(), 1);
+		assert.equal(compressedGrammar.getSymbolCount(), 1);
 	}),
 	test("Artificial: aaa (98 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/artificial/aaa.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 16);
-		assert.equal(compressedGrammar.getSize(), 37);
+		assert.equal(compressedGrammar.getSymbolCount(), 37);
 	}),
 	test("Artificial: alphabet (98 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/artificial/alphabet.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 13);
-		assert.equal(compressedGrammar.getSize(), 55);
+		assert.equal(compressedGrammar.getSymbolCount(), 55);
 	}),
 	test("Artificial: random (98 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/artificial/random.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 10773);
-		assert.equal(compressedGrammar.getSize(), 69873);
+		assert.equal(compressedGrammar.getSymbolCount(), 69873);
 	}),
 
 	test("Miscellaneous: pi (977 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/miscellaneous/pi.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 88596);
-		assert.equal(compressedGrammar.getSize(), 405070);
+		assert.equal(compressedGrammar.getSymbolCount(), 405070);
 	}),
 
 	test("Large: E.coli (4530 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/large/E.coli", t);
 		assert.equal(compressedGrammar.getRuleCount(), 270808);
-		assert.equal(compressedGrammar.getSize(), 1123841);
+		assert.equal(compressedGrammar.getSymbolCount(), 1123841);
 	}),
 	test("Large: bible (3953 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/large/bible.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 172633);
-		assert.equal(compressedGrammar.getSize(), 716273);
+		assert.equal(compressedGrammar.getSymbolCount(), 716273);
 	}),
 	test("Large: world (2415 kB)", async t => {
 		const compressedGrammar = await assertLFSCompression("res/large/world192.txt", t);
 		assert.equal(compressedGrammar.getRuleCount(), 88996);
-		assert.equal(compressedGrammar.getSize(), 382164);
+		assert.equal(compressedGrammar.getSymbolCount(), 382164);
 	}),
 ]));
 
@@ -288,7 +288,7 @@ async function assertLFSCompression(path: string, t: TestContext) {
 	const compressedGrammar = grammar.compress(Symbol);
 
 	t.diagnostic(`Compression: ${grammar.getRuleCount()} => ${compressedGrammar.getRuleCount()} rules, max depth: ${getMaxDepth(compressedGrammar, start)}`);
-	t.diagnostic(`Compression: ${grammar.getSize()} => ${compressedGrammar.getSize()} symbols (${(compressedGrammar.getSize() / grammar.getSize()).toFixed(2)})`);
+	t.diagnostic(`Compression: ${grammar.getSymbolCount()} => ${compressedGrammar.getSymbolCount()} symbols (${(compressedGrammar.getSymbolCount() / grammar.getSymbolCount()).toFixed(2)})`);
 
 	assertArrayEquals([...compressedGrammar.terminals([start])], data);
 	assertLongestFirst(compressedGrammar);

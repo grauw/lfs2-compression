@@ -8,12 +8,12 @@ await suite("Grammar", async () => void await Promise.all([
 	test("Empty grammar", () => {
 		const grammar = new Grammar();
 		assert.equal(grammar.getRuleCount(), 0);
-		assert.equal(grammar.getSize(), 0);
+		assert.equal(grammar.getSymbolCount(), 0);
 	}),
 	test("Single", () => {
 		const grammar = new Grammar([[start, ["b", "a", "n", "a", "n", "a"]]]);
 		assert.equal(grammar.getRuleCount(), 1);
-		assert.equal(grammar.getSize(), 6);
+		assert.equal(grammar.getSymbolCount(), 6);
 	}),
 	test("Multiple nested", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
@@ -23,7 +23,7 @@ await suite("Grammar", async () => void await Promise.all([
 			[C, [3, 4]]
 		]);
 		assert.equal(grammar.getRuleCount(), 3);
-		assert.equal(grammar.getSize(), 7);
+		assert.equal(grammar.getSymbolCount(), 7);
 	}),
 	test("terminals", () => {
 		const input = "banana".split("");
