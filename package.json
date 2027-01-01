@@ -33,7 +33,8 @@
   "types": "./dist/lib/Grammar.d.ts",
   "files": [
     "./lib/**",
-    "./dist/lib/**"
+    "./dist/lib/**",
+    "./tsconfig.json"
   ],
   "scripts": {
     "test": "node --test \"test/**.ts\"",
