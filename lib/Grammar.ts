@@ -27,7 +27,7 @@ export type Rules<T, N> = ReadonlyMap<N, Expansion<T, N>>;
  * @typeParam T Terminal symbols type.
  * @typeParam N Non-terminal symbols type.
  */
-export class Grammar<T, N> implements Rules<T, N> {
+export class Grammar<T, N = T> implements Rules<T, N> {
 	public readonly rules: Rules<T, N>;
 
 	/**
