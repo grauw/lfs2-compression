@@ -1,6 +1,6 @@
 {
   "name": "lfs2-compression",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "Linear-time grammar compression using the LFS2 algorithm by Nakamura et al.",
   "author": "Laurens Holst",
   "license": "MIT",
