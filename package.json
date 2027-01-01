@@ -38,6 +38,7 @@
   "scripts": {
     "test": "node --test \"test/**.ts\"",
     "types:check": "tsc --noEmit -p .",
+    "lint": "eslint",
     "prepack": "tsc -p ."
   }
 }
