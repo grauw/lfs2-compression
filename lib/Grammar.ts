@@ -369,7 +369,8 @@ export class Grammar<T, N> implements Rules<T, N> {
 	 * @returns Grammar with empty rules inlined.
 	 */
 	inlineEmptyRules(): Grammar<T, N> {
-		return this.map(expansion => expansion.filter(symbol => this.rules.get(symbol as N)?.length != 0));
+		const lengths = this.getLengths();
+		return this.map(expansion => expansion.filter(symbol => lengths.get(symbol as N) != 0));
 	}
 
 	/**

@@ -426,6 +426,23 @@ await suite("Grammar", async () => void await Promise.all([
 			[D, []]
 		]));
 	}),
+	test("inlineEmptyRules: transitive", () => {
+		const [A, B, C, D, E] = [Symbol("A"), Symbol("B"), Symbol("C"), Symbol("D"), Symbol("E")];
+		const grammar = new Grammar<number, symbol>([
+			[A, [B, 1, C, E]],
+			[B, [C, C]],
+			[C, [D]],
+			[D, []],
+			[E, [B, E]]
+		]).inlineEmptyRules();
+		assertGrammarEquals(grammar, new Grammar<number, symbol>([
+			[A, [1, E]],
+			[B, []],
+			[C, []],
+			[D, []],
+			[E, [E]]
+		]));
+	}),
 	test("getOccurrences", () => {
 		const [A, B, C] = [Symbol("A"), Symbol("B"), Symbol("C")];
 		const grammar = new Grammar([
